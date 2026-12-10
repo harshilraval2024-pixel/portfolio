@@ -109,7 +109,7 @@ export function Hero() {
               <Magnetic>
               <a
                 href="#projects"
-                className="group inline-flex items-center gap-2 rounded-full bg-zinc-900 px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-zinc-900/25 transition-all hover:-translate-y-0.5 hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:shadow-white/10 dark:hover:bg-zinc-100"
+                className="group inline-flex items-center gap-2 rounded-full bg-amber-400 px-6 py-3.5 text-sm font-semibold text-zinc-950 shadow-lg shadow-amber-400/25 transition-all hover:-translate-y-0.5 hover:bg-amber-300"
               >
                 View projects
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />

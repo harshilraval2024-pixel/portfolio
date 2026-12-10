@@ -6,7 +6,7 @@ export function Footer() {
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-4 sm:flex-row sm:px-6 lg:px-8">
         <div className="text-center sm:text-left">
           <p className="flex items-center justify-center gap-2 text-sm font-medium text-zinc-900 dark:text-zinc-100 sm:justify-start">
-            <Logo className="h-6 w-6" />
+            <Logo className="h-8 w-8" />
             Harshil Raval
           </p>
           <p className="mt-1 font-mono-strict text-xs text-zinc-500 dark:text-zinc-600">

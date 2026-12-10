@@ -27,7 +27,7 @@ export function BinaryField() {
     startPointer()
 
     const dark = theme === 'dark'
-    const base = dark ? '56,189,248' : '99,102,241'
+    const base = dark ? '0,229,255' : '124,58,237'
     const ambient = dark ? 0.5 : 0.32
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -135,7 +135,8 @@ export function BinaryField() {
           ctx.font = FONTS[Math.min(39, Math.round(size))]
           if (g > 0.18) {
             // iridescent wake: hue follows the angle around the cursor and slowly cycles
-            const hue = (Math.atan2(dy, dx) * 57.3 + t * 0.05 + 200) % 360
+            // stays inside the Nebula range: teal → cyan → violet
+            const hue = 215 + 50 * Math.sin(Math.atan2(dy, dx) + t * 0.0009)
             ctx.fillStyle = `hsla(${hue.toFixed(0)},${dark ? 85 : 80}%,${dark ? 72 : 55}%,${alpha.toFixed(3)})`
           } else {
             ctx.fillStyle = `rgba(${base},${alpha.toFixed(3)})`

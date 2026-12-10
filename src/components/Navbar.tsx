@@ -1,10 +1,13 @@
 import { motion, AnimatePresence } from 'framer-motion'
 import { Command, Download, Menu, Moon, Sun, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { profile, sections } from '../data/profile'
 import { Logo } from './Logo'
 import { useScrollSpy } from '../hooks/useScrollSpy'
+
+// loaded only when someone clicks the logo
+const LogoViewer = lazy(() => import('./LogoViewer'))
 
 const links = sections.map((x) => ({ href: `#${x.id}`, id: x.id, label: x.label }))
 const ids = sections.map((x) => x.id)
@@ -22,6 +25,9 @@ export function Navbar({ onOpenPalette }: { onOpenPalette: () => void }) {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
+  const [viewing, setViewing] = useState(false)
+  const closeViewer = useCallback(() => setViewing(false), [])
+
   const closeMenu = () => setOpen(false)
 
   return (
@@ -34,13 +40,25 @@ export function Navbar({ onOpenPalette }: { onOpenPalette: () => void }) {
       }`}
     >
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        <a
-          href="#top"
-          className="group relative z-10 flex shrink-0 items-center gap-2.5 rounded-full py-1.5 pl-1.5 pr-3 text-sm font-semibold tracking-tight text-zinc-900 transition-colors dark:text-zinc-50"
-        >
-          <Logo className="h-9 w-9 shrink-0 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110" />
-          <span className="hidden font-medium sm:inline">Harshil Raval</span>
-        </a>
+        <div className="relative z-10 flex shrink-0 items-center gap-2.5 py-1.5 pl-1.5 pr-3 text-sm tracking-tight">
+          <button
+            type="button"
+            onClick={() => setViewing(true)}
+            aria-label="View the logo"
+            title="View logo"
+            className="shrink-0 cursor-pointer rounded-xl transition-transform duration-300 hover:-rotate-6 hover:scale-110"
+          >
+            <Logo className="h-11 w-11" />
+          </button>
+          <a href="#top" className="hidden font-medium text-zinc-900 sm:inline dark:text-zinc-50">
+            Harshil Raval
+          </a>
+        </div>
+        {viewing && (
+          <Suspense fallback={null}>
+            <LogoViewer onClose={closeViewer} />
+          </Suspense>
+        )}
 
         <div
           className={`hidden items-center gap-1 rounded-full border px-1.5 py-1 shadow-sm backdrop-blur-xl md:flex ${
@@ -84,7 +102,7 @@ export function Navbar({ onOpenPalette }: { onOpenPalette: () => void }) {
             href={profile.resume}
             target="_blank"
             rel="noreferrer"
-            className="hidden h-10 items-center gap-2 rounded-full bg-zinc-900 px-4 text-[13px] font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 dark:bg-white dark:text-zinc-950 sm:inline-flex"
+            className="hidden h-10 items-center gap-2 rounded-full bg-amber-400 px-4 text-[13px] font-semibold text-zinc-950 shadow-sm transition-all hover:-translate-y-0.5 hover:bg-amber-300 sm:inline-flex"
           >
             <Download className="h-3.5 w-3.5" /> Resume
           </a>
@@ -149,7 +167,7 @@ export function Navbar({ onOpenPalette }: { onOpenPalette: () => void }) {
                   target="_blank"
                   rel="noreferrer"
                   onClick={closeMenu}
-                  className="mt-2 flex items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-3 text-sm font-semibold text-white dark:bg-white dark:text-zinc-950"
+                  className="mt-2 flex items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 py-3 text-sm font-semibold text-zinc-950"
                 >
                   <Download className="h-4 w-4" /> Download resume
                 </a>

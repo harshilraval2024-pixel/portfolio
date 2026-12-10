@@ -23,7 +23,7 @@ const meta: Record<ShiftType, { label: string; time: string; cls: string }> = {
   sleepover: {
     label: 'Sleepover',
     time: '22:00–07:00',
-    cls: 'from-emerald-500 to-teal-600',
+    cls: 'from-emerald-600 to-teal-700',
   },
 }
 

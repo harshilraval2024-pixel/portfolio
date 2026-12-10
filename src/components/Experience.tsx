@@ -125,7 +125,7 @@ function ModuleExplorer() {
             aria-pressed={active === i}
             className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all ${
               active === i
-                ? 'border-transparent bg-gradient-to-r from-violet-600 to-emerald-500 text-white shadow-md'
+                ? 'border-transparent bg-gradient-to-r from-violet-600 to-emerald-700 text-white shadow-md'
                 : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-violet-400/50 dark:border-zinc-700 dark:bg-zinc-800/60 dark:text-zinc-300'
             }`}
           >

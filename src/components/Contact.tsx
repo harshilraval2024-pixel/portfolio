@@ -162,7 +162,7 @@ export function Contact() {
             <div className="relative mt-6 flex flex-wrap items-center gap-3">
               <button
                 type="submit"
-                className="inline-flex items-center gap-2 rounded-full bg-zinc-900 px-6 py-3 text-sm font-semibold text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100"
+                className="inline-flex items-center gap-2 rounded-full bg-amber-400 px-6 py-3 text-sm font-semibold text-zinc-950 shadow-md transition-all hover:-translate-y-0.5 hover:bg-amber-300"
               >
                 <Send className="h-4 w-4" strokeWidth={1.75} />
                 Send message
