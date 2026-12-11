@@ -86,7 +86,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             exit={{ opacity: 0, y: -8, scale: 0.98 }}
             transition={{ duration: 0.18 }}
             onMouseDown={(e) => e.stopPropagation()}
-            className="w-full max-w-lg overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-700 dark:bg-zinc-900"
+            className="w-full max-w-lg overflow-hidden border border-zinc-200 bg-white shadow-2xl dark:border-zinc-700 dark:bg-zinc-900"
           >
             <div className="flex items-center gap-3 border-b border-zinc-100 px-4 dark:border-zinc-800">
               <Search className="h-4 w-4 text-zinc-400" />
@@ -123,9 +123,9 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                       type="button"
                       onMouseEnter={() => setIdx(i)}
                       onClick={() => exec(c)}
-                      className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors ${
+                      className={`flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm transition-colors ${
                         i === idx
-                          ? 'bg-violet-500/10 text-violet-800 dark:text-violet-200'
+                          ? 'bg-violet-500/10 text-violet-800 dark:text-violet-300'
                           : 'text-zinc-700 dark:text-zinc-300'
                       }`}
                     >

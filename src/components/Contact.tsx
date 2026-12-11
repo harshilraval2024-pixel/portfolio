@@ -1,10 +1,21 @@
-import { motion } from 'framer-motion'
-import { Check, Copy, Download, Mail, MapPin, Phone, Send } from 'lucide-react'
+import { Drift } from './Kinetic'
+import { Check, Copy } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { profile } from '../data/profile'
-import { SectionHeading } from './SectionHeading'
+import { accentText, label, muted, outline, Reveal, rule } from './Section'
 
 const EMAIL = profile.email
+
+const links = [
+  { name: 'LinkedIn', href: profile.linkedin, note: '↗' },
+  { name: 'GitHub', href: profile.github, note: '↗' },
+  { name: 'Resume (PDF)', href: profile.resume, note: '↓' },
+  { name: profile.phoneDisplay, href: `tel:${profile.phone}`, note: '→' },
+]
+
+const field =
+  'w-full border-0 border-b bg-transparent py-3 text-lg outline-none transition-colors placeholder:text-zinc-500 focus:border-amber-400 focus-visible:border-b-2 ' +
+  rule
 
 export function Contact() {
   const [status, setStatus] = useState<'idle' | 'sent'>('idle')
@@ -37,146 +48,88 @@ export function Contact() {
   }
 
   return (
-    <section id="contact" className="py-20 sm:py-28">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <SectionHeading
-          index="05"
-          kicker="Contact"
-          title="Let’s start a conversation"
-          subtitle="Tell me about the role, stack, or problem space—I'll respond as soon as I can."
-        />
+    <section id="contact" className={`border-t px-5 pb-20 pt-24 lg:px-14 lg:pt-32 ${rule}`}>
+      <div className="mx-auto max-w-[1440px]">
+        <Reveal>
+          <p className={label}>
+            <span className={`mr-3 ${accentText}`}>05</span>Contact
+          </p>
+          <h2 className="mt-8 text-[clamp(2.6rem,8.4vw,8rem)] font-bold uppercase leading-[0.93] tracking-[-0.05em]">
+            <Drift from={-18}>
+              Have a product <span className={outline}>idea?</span>
+            </Drift>
+            <Drift from={18}>Let's build something</Drift>
+            <Drift from={-18}>
+              <span className={accentText}>meaningful.</span>
+            </Drift>
+          </h2>
+        </Reveal>
 
-        <div className="mt-14 grid gap-8 lg:grid-cols-12 lg:gap-10">
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-40px' }}
-            transition={{ duration: 0.45 }}
-            className="flex flex-col gap-4 lg:col-span-5"
+        <Reveal className={`mt-16 flex flex-wrap items-center justify-between gap-6 border-y py-8 ${rule}`}>
+          <a
+            href={`mailto:${EMAIL}`}
+            className="break-all font-display text-[clamp(1.35rem,4vw,3.5rem)] font-semibold tracking-[-0.03em] transition-colors hover:text-amber-600 dark:hover:text-amber-400"
           >
-            <div className="rounded-2xl border border-zinc-200/80 bg-gradient-to-b from-white/90 to-zinc-50/80 p-6 shadow-sm backdrop-blur-sm dark:border-zinc-800 dark:from-zinc-900/80 dark:to-zinc-950/80">
-              <p className="font-mono-strict text-[11px] font-medium uppercase tracking-widest text-zinc-500">
-                Direct
-              </p>
-              <div className="mt-4 flex flex-col gap-3">
-                <div className="flex items-center gap-3 rounded-xl border border-zinc-200/60 bg-white/80 px-4 py-3 transition-colors hover:border-emerald-500/40 dark:border-zinc-700 dark:bg-zinc-950/50 dark:hover:border-emerald-500/35">
-                  <Mail className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            {EMAIL}
+          </a>
+          <button
+            type="button"
+            onClick={() => void copyEmail()}
+            className={`inline-flex h-11 items-center gap-2 border px-5 text-sm transition-colors hover:border-amber-500 ${rule}`}
+          >
+            {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+            {copied ? 'Copied' : 'Copy email'}
+          </button>
+        </Reveal>
+
+        <div className="mt-16 grid gap-16 lg:grid-cols-12">
+          <div className="lg:col-span-4">
+            <p className={`text-[17px] leading-relaxed ${muted}`}>
+              Hiring, or need something built? Say hello.
+            </p>
+            <ul className={`mt-8 border-b ${rule}`}>
+              {links.map((l) => (
+                <li key={l.name} className={`border-t ${rule}`}>
                   <a
-                    href={`mailto:${EMAIL}`}
-                    className="min-w-0 flex-1 truncate text-sm font-medium text-zinc-900 hover:underline dark:text-zinc-100"
+                    href={l.href}
+                    {...(l.href.startsWith('tel:') ? {} : { target: '_blank', rel: 'noreferrer' })}
+                    className="group flex items-center justify-between py-4 font-display text-xl font-semibold transition-colors hover:text-amber-600 dark:hover:text-amber-400"
                   >
-                    {EMAIL}
+                    <span className="transition-transform duration-300 group-hover:translate-x-2">{l.name}</span>
+                    <span aria-hidden className={accentText}>{l.note}</span>
                   </a>
-                  <button
-                    type="button"
-                    onClick={() => void copyEmail()}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-zinc-200 px-2 py-1 font-mono-strict text-[10px] font-semibold uppercase tracking-wide text-zinc-600 transition-colors hover:bg-zinc-50 dark:border-zinc-600 dark:text-zinc-400 dark:hover:bg-zinc-900"
-                  >
-                    {copied ? (
-                      <Check className="h-3 w-3 text-emerald-600" />
-                    ) : (
-                      <Copy className="h-3 w-3" />
-                    )}
-                    {copied ? 'Copied' : 'Copy'}
-                  </button>
-                </div>
-                <a
-                  href={profile.resume}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center gap-3 rounded-xl border border-zinc-200/60 bg-white/80 px-4 py-3 text-sm font-medium transition-colors hover:border-emerald-500/40 dark:border-zinc-700/80 dark:bg-zinc-950/50"
-                >
-                  <Download className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                  Download resume (PDF)
-                </a>
-                <a
-                  href={`tel:${profile.phone}`}
-                  className="flex items-center gap-3 rounded-xl border border-zinc-200/60 bg-white/80 px-4 py-3 text-sm font-medium transition-colors hover:border-violet-400/40 dark:border-zinc-700 dark:bg-zinc-950/50"
-                >
-                  <Phone className="h-4 w-4 shrink-0 text-violet-600 dark:text-violet-400" />
-                  {profile.phoneDisplay}
-                </a>
-              </div>
-            </div>
-            <div className="flex items-start gap-3 rounded-2xl border border-zinc-200/80 bg-white/60 px-4 py-4 dark:border-zinc-800 dark:bg-zinc-900/40">
-              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400" />
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
-                  Location & time
-                </p>
-                <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-                  Remote-friendly · IST
-                </p>
-              </div>
-            </div>
-          </motion.div>
+                </li>
+              ))}
+            </ul>
+            <p className={`mt-6 ${label}`}>{profile.location}</p>
+          </div>
 
-          <motion.form
-            initial={{ opacity: 0, y: 18 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-40px' }}
-            transition={{ duration: 0.45, delay: 0.05 }}
-            onSubmit={handleSubmit}
-            className="relative overflow-hidden rounded-2xl border border-zinc-200/80 bg-white/80 p-6 shadow-lg shadow-zinc-900/5 backdrop-blur-sm dark:border-zinc-800 dark:bg-zinc-900/50 dark:shadow-black/40 lg:col-span-7"
-          >
-            <div className="pointer-events-none absolute -right-20 -top-20 h-40 w-40 rounded-full bg-violet-500/10 blur-3xl dark:bg-violet-500/15" />
-            <div className="relative grid gap-4 sm:grid-cols-2">
-              <label className="sm:col-span-1">
-                <span className="mb-1.5 block font-mono-strict text-[10px] font-semibold uppercase tracking-widest text-zinc-500">
-                  Name
-                </span>
-                <input
-                  name="name"
-                  required
-                  autoComplete="name"
-                  placeholder="Ada Lovelace"
-                  className="w-full rounded-xl border border-zinc-200 bg-zinc-50/50 px-4 py-3 text-sm text-zinc-900 outline-none ring-violet-500/0 transition-all placeholder:text-zinc-400 focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-500/12 dark:border-zinc-700 dark:bg-zinc-950/50 dark:text-zinc-100 dark:focus:bg-zinc-950"
-                />
+          <form onSubmit={handleSubmit} className="lg:col-span-7 lg:col-start-6">
+            <div className="grid gap-x-8 gap-y-8 sm:grid-cols-2">
+              <label>
+                <span className={label}>Name</span>
+                <input name="name" required autoComplete="name" placeholder="Your name" className={field} />
               </label>
-              <label className="sm:col-span-1">
-                <span className="mb-1.5 block font-mono-strict text-[10px] font-semibold uppercase tracking-widest text-zinc-500">
-                  Email
-                </span>
-                <input
-                  name="email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  placeholder="you@company.com"
-                  className="w-full rounded-xl border border-zinc-200 bg-zinc-50/50 px-4 py-3 text-sm text-zinc-900 outline-none ring-violet-500/0 transition-all placeholder:text-zinc-400 focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-500/12 dark:border-zinc-700 dark:bg-zinc-950/50 dark:text-zinc-100 dark:focus:bg-zinc-950"
-                />
+              <label>
+                <span className={label}>Email</span>
+                <input name="email" type="email" required autoComplete="email" placeholder="you@company.com" className={field} />
               </label>
               <label className="sm:col-span-2">
-                <span className="mb-1.5 block font-mono-strict text-[10px] font-semibold uppercase tracking-widest text-zinc-500">
-                  Message
-                </span>
-                <textarea
-                  name="message"
-                  required
-                  rows={5}
-                  placeholder="Role, timeline, tech stack, or links…"
-                  className="w-full resize-y rounded-xl border border-zinc-200 bg-zinc-50/50 px-4 py-3 text-sm text-zinc-900 outline-none ring-violet-500/0 transition-all placeholder:text-zinc-400 focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-500/12 dark:border-zinc-700 dark:bg-zinc-950/50 dark:text-zinc-100 dark:focus:bg-zinc-950"
-                />
+                <span className={label}>Message</span>
+                <textarea name="message" required rows={4} placeholder="Role or project, timeline, tech stack…" className={`resize-y ${field}`} />
               </label>
             </div>
-            <div className="relative mt-6 flex flex-wrap items-center gap-3">
+            <div className="mt-10 flex flex-wrap items-center gap-5">
               <button
                 type="submit"
-                className="inline-flex items-center gap-2 rounded-full bg-amber-400 px-6 py-3 text-sm font-semibold text-zinc-950 shadow-md transition-all hover:-translate-y-0.5 hover:bg-amber-300"
+                className="inline-flex h-14 items-center gap-6 bg-amber-400 px-8 font-semibold text-zinc-950 transition-colors hover:bg-amber-300"
               >
-                <Send className="h-4 w-4" strokeWidth={1.75} />
-                Send message
+                Send message <span aria-hidden>→</span>
               </button>
-              {status === 'sent' ? (
-                <p className="text-sm text-emerald-600 dark:text-emerald-400">
-                  Opening your mail client…
-                </p>
-              ) : null}
+              {status === 'sent' && <p className={`text-sm ${accentText}`}>Opening your mail client…</p>}
             </div>
-            <p className="relative mt-4 font-mono-strict text-[10px] leading-relaxed text-zinc-500 dark:text-zinc-600">
-              Opens your email app with the message pre-filled, so nothing is stored on this site.
-            </p>
-          </motion.form>
+            <p className={`mt-5 text-sm ${muted}`}>Opens your email app. Nothing is stored here.</p>
+          </form>
         </div>
       </div>
     </section>

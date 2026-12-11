@@ -1,121 +1,193 @@
-import { AnimatePresence, LayoutGroup, motion } from 'framer-motion'
-import { Database, FormInput, Layers, Monitor, Radio, Server, Wrench, type LucideIcon } from 'lucide-react'
-import { useState } from 'react'
-import { SectionHeading } from './SectionHeading'
+import { Scramble } from './Kinetic'
+import { motion } from 'framer-motion'
+import { BrainCircuit, CheckCheck, Move, Radio, Sparkles, Webhook, Wrench, type LucideIcon } from 'lucide-react'
+import {
+  siBabel,
+  siBootstrap,
+  siCss,
+  siCursor,
+  siExpress,
+  siFastapi,
+  siFormik,
+  siGit,
+  siGithubactions,
+  siGithubcopilot,
+  siGooglegemini,
+  siGooglemaps,
+  siHtml5,
+  siJavascript,
+  siJsonwebtokens,
+  siMobx,
+  siMongodb,
+  siMysql,
+  siNextdotjs,
+  siNodedotjs,
+  siNpm,
+  siPostgresql,
+  siPrisma,
+  siPytest,
+  siReact,
+  siRedux,
+  siRender,
+  siSocketdotio,
+  siSqlalchemy,
+  siTailwindcss,
+  siTypescript,
+  siVercel,
+  siWebpack,
+  type SimpleIcon,
+} from 'simple-icons'
+import { label, outline, rule, Section } from './Section'
 
-const icons: Record<string, LucideIcon> = {
-  Frontend: Monitor,
-  'State & Forms': FormInput,
-  Backend: Server,
-  Database: Database,
-  'Real-time & AI': Radio,
-  Tooling: Wrench,
-}
+/** A brand mark where one exists; a plain line icon for concepts and brands the set doesn't carry. */
+type Skill = [name: string, mark: SimpleIcon | LucideIcon]
 
-const groups = [
+const groups: { title: string; core?: boolean; items: Skill[] }[] = [
   {
     title: 'Frontend',
     core: true,
-    items: ['React.js', 'TypeScript', 'JavaScript', 'HTML5', 'CSS3', 'Tailwind CSS', 'Bootstrap', 'Drag & Drop', 'Google Maps'],
+    items: [
+      ['React.js', siReact],
+      ['TypeScript', siTypescript],
+      ['JavaScript', siJavascript],
+      ['Next.js', siNextdotjs],
+      ['HTML5', siHtml5],
+      ['CSS3', siCss],
+      ['Tailwind CSS', siTailwindcss],
+      ['Bootstrap', siBootstrap],
+      ['Drag & Drop', Move],
+      ['Google Maps', siGooglemaps],
+    ],
   },
-  { title: 'State & Forms', core: false, items: ['MobX', 'Redux', 'Formik', 'Yup'] },
-  { title: 'Backend', core: false, items: ['Node.js', 'Express.js', 'REST APIs', 'JWT Authentication', 'Socket.io'] },
-  { title: 'Database', core: false, items: ['MySQL', 'MongoDB'] },
-  { title: 'Real-time & AI', core: false, items: ['Ably', 'Cursor AI', 'GitHub Copilot', 'ChatGPT API'] },
-  { title: 'Tooling', core: false, items: ['Git', 'GitHub', 'Webpack', 'Babel', 'npm', 'CI/CD', 'Vercel'] },
-] as const
+  {
+    title: 'State & Forms',
+    items: [
+      ['MobX', siMobx],
+      ['Redux', siRedux],
+      ['Formik', siFormik],
+      ['Yup', CheckCheck],
+    ],
+  },
+  {
+    title: 'Backend',
+    items: [
+      ['Node.js', siNodedotjs],
+      ['Express.js', siExpress],
+      ['FastAPI', siFastapi],
+      ['REST APIs', Webhook],
+      ['JWT Auth', siJsonwebtokens],
+      ['Socket.io', siSocketdotio],
+    ],
+  },
+  {
+    title: 'Database',
+    items: [
+      ['MySQL', siMysql],
+      ['PostgreSQL', siPostgresql],
+      ['MongoDB', siMongodb],
+      ['Prisma', siPrisma],
+      ['SQLAlchemy', siSqlalchemy],
+    ],
+  },
+  {
+    title: 'Real-time & AI',
+    items: [
+      ['Ably', Radio],
+      ['LLM integration', BrainCircuit],
+      ['Tool-calling', Wrench],
+      ['Gemini API', siGooglegemini],
+      ['ChatGPT API', Sparkles],
+      ['Cursor AI', siCursor],
+      ['GitHub Copilot', siGithubcopilot],
+    ],
+  },
+  {
+    title: 'Tooling',
+    items: [
+      ['Git', siGit],
+      ['GitHub Actions', siGithubactions],
+      ['Pytest', siPytest],
+      ['Webpack', siWebpack],
+      ['Babel', siBabel],
+      ['npm', siNpm],
+      ['Vercel', siVercel],
+      ['Render', siRender],
+    ],
+  },
+]
 
-const filters = ['All', ...groups.map((g) => g.title)] as const
+/** Black or white, whichever reads better on the brand colour. */
+function inkOn(hex: string) {
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16))
+  return r * 0.299 + g * 0.587 + b * 0.114 > 150 ? '#111315' : '#ffffff'
+}
 
-export function Skills() {
-  const [filter, setFilter] = useState<(typeof filters)[number]>('All')
-  const visible = groups.filter((g) => filter === 'All' || g.title === filter)
+function Tile({ skill: [name, mark], index }: { skill: Skill; index: number }) {
+  const brand = 'path' in mark ? mark.hex : 'd98255'
+  const Line = 'path' in mark ? null : (mark as LucideIcon)
 
   return (
-    <section
-      id="skills"
-      className="border-b border-zinc-200/60 py-20 dark:border-zinc-800/60 sm:py-28"
+    <motion.li
+      initial={{ opacity: 0, y: 16 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '-30px' }}
+      transition={{ duration: 0.4, delay: index * 0.04 }}
+      style={{ ['--brand' as string]: `#${brand}`, ['--on-brand' as string]: inkOn(brand) }}
+      className={`group relative isolate -ml-px -mt-px flex aspect-square flex-col items-center justify-center gap-1.5 overflow-hidden border px-1 text-center transition-colors duration-300 hover:text-[var(--on-brand)] ${rule}`}
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <SectionHeading
-          index="02"
-          kicker="Skills"
-          title="Stack & tooling"
-          subtitle="React and TypeScript for the frontend, Node.js, Express and MySQL for API work. Filter by area."
-        />
+      {/* the brand colour floods the tile from below */}
+      <span
+        aria-hidden
+        className="absolute inset-0 -z-10 translate-y-full bg-[var(--brand)] opacity-0 transition-[translate,opacity] duration-300 ease-out group-hover:translate-y-0 group-hover:opacity-100"
+      />
+      <span className="transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-110">
+        {Line ? (
+          <Line className="h-6 w-6" strokeWidth={1.5} aria-hidden />
+        ) : (
+          <svg viewBox="0 0 24 24" className="h-6 w-6 fill-current" aria-hidden>
+            <path d={(mark as SimpleIcon).path} />
+          </svg>
+        )}
+      </span>
+      <span className="font-mono-strict text-[9px] uppercase leading-tight tracking-[0.04em]">{name}</span>
+    </motion.li>
+  )
+}
 
-        <div role="tablist" aria-label="Filter skills" className="mt-10 flex flex-wrap gap-2">
-          {filters.map((f) => (
-            <button
-              key={f}
-              role="tab"
-              aria-selected={filter === f}
-              type="button"
-              onClick={() => setFilter(f)}
-              className={`relative rounded-full border px-4 py-2 font-mono-strict text-[11px] font-semibold uppercase tracking-wider transition-colors ${
-                filter === f
-                  ? 'border-transparent text-white dark:text-zinc-950'
-                  : 'border-zinc-200 bg-white/70 text-zinc-600 hover:border-violet-400/50 dark:border-zinc-700 dark:bg-zinc-900/50 dark:text-zinc-400'
-              }`}
-            >
-              {filter === f && (
-                <motion.span
-                  layoutId="skill-pill"
-                  transition={{ type: 'spring', stiffness: 400, damping: 32 }}
-                  className="absolute inset-0 -z-0 rounded-full bg-zinc-900 dark:bg-white"
-                />
-              )}
-              <span className="relative">{f}</span>
-            </button>
-          ))}
+export function Skills() {
+  return (
+    <Section
+      id="skills"
+      index="04"
+      kicker="Expertise"
+      title={
+        <>
+          <Scramble>What</Scramble> <Scramble>I</Scramble>{' '}
+          <span className={outline}>
+            <Scramble>work</Scramble> <Scramble>with</Scramble>
+          </span>
+        </>
+      }
+    >
+      {groups.map((g) => (
+        <div key={g.title} className={`grid gap-4 border-t py-6 lg:grid-cols-12 ${rule}`}>
+          <div className="lg:col-span-3">
+            <div className="lg:sticky lg:top-32">
+              <h3 className="text-[clamp(1.25rem,1.7vw,1.6rem)] font-bold uppercase leading-none tracking-[-0.025em]">
+                {g.title}
+              </h3>
+              <p className={`mt-2 ${label}`}>
+                {String(g.items.length).padStart(2, '0')} skills{g.core && ' · Core strength'}
+              </p>
+            </div>
+          </div>
+          <ul className="grid grid-cols-4 content-start pl-px pt-px sm:grid-cols-6 md:grid-cols-8 lg:col-span-9 xl:grid-cols-10">
+            {g.items.map((skill, i) => (
+              <Tile key={skill[0]} skill={skill} index={i} />
+            ))}
+          </ul>
         </div>
-
-        <LayoutGroup>
-          <motion.div layout className="mt-8 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-            <AnimatePresence mode="popLayout">
-              {visible.map((group) => (
-                <motion.div
-                  layout
-                  key={group.title}
-                  initial={{ opacity: 0, scale: 0.96 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.96 }}
-                  transition={{ duration: 0.28 }}
-                  className={`rounded-2xl border border-zinc-200/80 bg-white/70 p-5 shadow-sm backdrop-blur-sm transition-colors hover:border-violet-300/60 dark:border-zinc-800/80 dark:bg-zinc-900/40 dark:hover:border-violet-500/30 ${
-                    group.core ? 'sm:col-span-2' : ''
-                  }`}
-                >
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h3 className="flex items-center gap-2.5 font-mono-strict text-[11px] font-semibold uppercase tracking-[0.18em] text-zinc-500">
-                      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-violet-500/15 to-emerald-500/15 text-violet-600 dark:text-violet-400">
-                        {(() => {
-                          const Icon = icons[group.title] ?? Layers
-                          return <Icon className="h-4 w-4" strokeWidth={1.75} />
-                        })()}
-                      </span>
-                      {group.title}
-                    </h3>
-                    {group.core && (
-                      <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-mono-strict text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
-                        Core
-                      </span>
-                    )}
-                  </div>
-                  <ul className="mt-4 flex flex-wrap gap-2">
-                    {group.items.map((skill) => (
-                      <motion.li key={skill} whileHover={{ y: -2, scale: 1.04 }}>
-                        <span className="inline-flex rounded-lg border border-zinc-200/80 bg-zinc-50 px-3 py-1.5 text-sm font-medium text-zinc-800 transition-colors hover:border-violet-300/60 hover:bg-violet-50 dark:border-zinc-700 dark:bg-zinc-800/50 dark:text-zinc-200 dark:hover:border-violet-500/40 dark:hover:bg-violet-950/40">
-                          {skill}
-                        </span>
-                      </motion.li>
-                    ))}
-                  </ul>
-                </motion.div>
-              ))}
-            </AnimatePresence>
-          </motion.div>
-        </LayoutGroup>
-      </div>
-    </section>
+      ))}
+    </Section>
   )
 }

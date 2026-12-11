@@ -3,14 +3,13 @@ import { About } from './components/About'
 import { CommandPalette } from './components/CommandPalette'
 import { Contact } from './components/Contact'
 import { CursorRing } from './components/Interactive'
-import { CursorAmbient } from './components/CursorAmbient'
 import { Experience } from './components/Experience'
 import { Footer } from './components/Footer'
 import { Hero } from './components/Hero'
 import { Navbar } from './components/Navbar'
+import { Playground } from './components/Playground'
 import { Projects } from './components/Projects'
 import { ScrollProgress } from './components/ScrollProgress'
-import { ShiftPlayground } from './components/ShiftPlayground'
 import { Skills } from './components/Skills'
 import { ThemeProvider } from './context/ThemeContext'
 
@@ -30,19 +29,18 @@ export default function App() {
 
   return (
     <ThemeProvider>
-      <div className="relative min-h-screen overflow-x-hidden bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100">
+      <div className="relative min-h-screen overflow-x-clip bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100">
         <ScrollProgress />
-        <CursorAmbient />
         <CursorRing />
+        <Playground />
         <div className="relative z-10">
           <Navbar onOpenPalette={() => setPalette(true)} />
           <main>
             <Hero />
+            <Projects />
+            <Experience />
             <About />
             <Skills />
-            <Experience />
-            <ShiftPlayground />
-            <Projects />
             <Contact />
           </main>
           <Footer />
