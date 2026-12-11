@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 
 /* Two toys on one tiny physics loop:
    - headline letters can be thrown any time and then drift weightlessly, bumping others loose;
-   - "Float" switches gravity off for the page, until "Put it back"; it keeps going as you scroll.
+   - "Float" switches gravity off for the page, until "Put it back"; it keeps going as you scroll,
+     with a panel to set the speed, pick how things move, or burst them apart.
    Pieces are moved with the `translate` and `rotate` properties only, so layout never changes. */
 
 type Body = {
@@ -34,14 +35,39 @@ const radius = (b: Body) => (b.home.width + b.home.height) / 5
 /** Letters may tumble freely; a wide line of text only tilts, or it would end up standing on its side. */
 const spin = (b: Body) => Math.min(1, 70 / b.home.width)
 
+const MOVES = ['drift', 'wave', 'orbit'] as const
+type Move = (typeof MOVES)[number]
+const MAX_SPEED = 5
+
+/** Where a piece belongs at time `t` in the choreographed styles, relative to its own spot. */
+function path(move: 'wave' | 'orbit', b: Body, t: number): [number, number, number] {
+  if (move === 'wave') {
+    // one wave rolling across the screen, left to right
+    const at = t * 2.4 - centre({ ...b, x: 0, y: 0 }).x / 130
+    return [0, Math.sin(at) * 42, Math.cos(at) * 14 * spin(b)]
+  }
+  const at = t * 1.5 + (b.home.left + b.home.top) / 90
+  const reach = 24 + 40 * spin(b)
+  return [Math.cos(at) * reach, Math.sin(at) * reach, Math.sin(at) * 20 * spin(b)]
+}
+
 export function Playground() {
   const [loose, setLoose] = useState(false)
-  const engine = useRef<{ float: () => void; restore: () => void } | null>(null)
+  const [floating, setFloating] = useState(false)
+  const [speed, setSpeed] = useState(1)
+  const [moving, setMoving] = useState<Move>('drift')
+  // the animation loop reads these, so changing them doesn't restart it
+  const settings = useRef<{ speed: number; move: Move }>({ speed, move: moving })
+  useEffect(() => {
+    settings.current = { speed, move: moving }
+  }, [speed, moving])
+  const engine = useRef<{ float: () => void; restore: () => void; burst: () => void } | null>(null)
 
   useEffect(() => {
     const bodies = new Map<HTMLElement, Body>()
     let frame = 0
     let last = 0
+    let clock = 0
     let weightless = false
     let startScroll = 0
     let held: { body: Body; id: number; px: number; py: number; t: number; moved: number } | null = null
@@ -84,28 +110,45 @@ export function Playground() {
       const dt = Math.min((now - last) / 1000, 1 / 30)
       last = now
       let busy = false
+      const { speed, move: style } = settings.current
+      // the speed slider stretches time for floating pieces only; going home is always the same
+      const pace = dt * speed
+      clock += pace
       for (const b of bodies.values()) {
         if (b.mode === 'held') {
           busy = true
           continue
         }
-        if (b.mode === 'spring') {
-          // a soft spring, so pieces glide home rather than snap
-          b.vx += (-70 * b.x - 15 * b.vx) * dt
-          b.vy += (-70 * b.y - 15 * b.vy) * dt
-          b.va += (-70 * b.a - 15 * b.va) * dt
+        const choreographed = b.mode === 'float' && style !== 'drift'
+        const d = b.mode === 'float' ? pace : dt
+        if (choreographed) {
+          // glide onto the path, then ride it; any throw dies away into it
+          const [x, y, turn] = path(style, b, clock)
+          const ease = 1 - Math.exp(-3 * pace)
+          b.x += (x - b.x) * ease + b.vx * pace
+          b.y += (y - b.y) * ease + b.vy * pace
+          b.a += (turn - b.a) * ease
+          b.vx *= Math.exp(-4 * pace)
+          b.vy *= Math.exp(-4 * pace)
         } else {
-          const speed = Math.hypot(b.vx, b.vy)
-          if (speed > DRIFT) {
-            const drag = Math.max(DRIFT / speed, 1 - 0.35 * dt)
-            b.vx *= drag
-            b.vy *= drag
+          if (b.mode === 'spring') {
+            // a soft spring, so pieces glide home rather than snap
+            b.vx += (-70 * b.x - 15 * b.vx) * dt
+            b.vy += (-70 * b.y - 15 * b.vy) * dt
+            b.va += (-70 * b.a - 15 * b.va) * dt
+          } else {
+            const speed = Math.hypot(b.vx, b.vy)
+            if (speed > DRIFT) {
+              const drag = Math.max(DRIFT / speed, 1 - 0.35 * d)
+              b.vx *= drag
+              b.vy *= drag
+            }
+            if (Math.abs(b.va) > 8) b.va *= 1 - 0.3 * d
           }
-          if (Math.abs(b.va) > 8) b.va *= 1 - 0.3 * dt
+          b.x += b.vx * d
+          b.y += b.vy * d
+          b.a += b.va * d
         }
-        b.x += b.vx * dt
-        b.y += b.vy * dt
-        b.a += b.va * dt
 
         if (b.mode === 'float') {
           // wide pieces rock to and fro instead of turning right over
@@ -225,7 +268,29 @@ export function Playground() {
       weightless = true
       heading()?.style.setProperty('filter', 'none')
       setLoose(true)
+      setFloating(true)
       lift()
+    }
+
+    /** Throws everything outwards from the middle of the screen. */
+    function burst() {
+      const shift = window.scrollY - startScroll
+      const mx = document.documentElement.clientWidth / 2
+      const my = window.innerHeight / 2 + shift
+      for (const b of bodies.values()) {
+        if (b.mode !== 'float') continue
+        const c = centre(b)
+        const dx = c.x - mx || Math.random() - 0.5
+        const dy = c.y - my || Math.random() - 0.5
+        const far = Math.hypot(dx, dy)
+        const force = 350 + Math.random() * 400
+        b.vx = (dx / far) * force
+        b.vy = (dy / far) * force
+        b.va = (Math.random() - 0.5) * 360 * spin(b)
+      }
+      // a frozen page would hide the burst
+      if (!settings.current.speed) setSpeed(1)
+      run()
     }
 
     function restore() {
@@ -233,6 +298,7 @@ export function Playground() {
       held = null
       for (const b of bodies.values()) b.mode = 'spring'
       setLoose(false)
+      setFloating(false)
       run()
     }
 
@@ -332,7 +398,7 @@ export function Playground() {
     window.addEventListener('keydown', key)
     window.addEventListener('scroll', scrolled, { passive: true })
     window.addEventListener('resize', resized)
-    engine.current = { float, restore }
+    engine.current = { float, restore, burst }
 
     return () => {
       cancelAnimationFrame(frame)
@@ -351,15 +417,52 @@ export function Playground() {
 
   const Icon = loose ? RotateCcw : Orbit
 
+  const chip =
+    'h-8 border px-2 font-mono-strict text-[10px] uppercase tracking-[0.12em] transition-colors border-zinc-300 hover:border-amber-400 aria-pressed:border-amber-400 aria-pressed:bg-amber-400 aria-pressed:text-zinc-950 dark:border-zinc-700'
+
   return (
-    <button
-      type="button"
-      onClick={() => (loose ? engine.current?.restore() : engine.current?.float())}
-      aria-pressed={loose}
-      className="fixed bottom-4 right-4 z-50 md:bottom-[5.25rem] inline-flex h-11 items-center gap-2.5 border border-amber-400 bg-zinc-50 px-4 font-mono-strict text-[11px] uppercase tracking-[0.14em] text-zinc-900 transition-colors hover:bg-amber-400 hover:text-zinc-950 motion-reduce:hidden dark:bg-zinc-950 dark:text-zinc-100"
-    >
-      <Icon className="h-4 w-4" aria-hidden />
-      {loose ? 'Put it back' : 'Float'}
-    </button>
+    <>
+      {floating && (
+        <div
+          role="group"
+          aria-label="Float controls"
+          className="fixed bottom-[4.25rem] right-4 z-50 w-60 border border-amber-400 bg-zinc-50 p-3 text-zinc-900 md:bottom-[8.5rem] dark:bg-zinc-950 dark:text-zinc-100"
+        >
+          <label className="block font-mono-strict text-[10px] uppercase tracking-[0.14em]">
+            <span className="flex justify-between">
+              Speed <output>{speed ? `${speed}×` : 'Frozen'}</output>
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={MAX_SPEED}
+              step={0.25}
+              value={speed}
+              onChange={(e) => setSpeed(Number(e.target.value))}
+              className="mt-2 h-4 w-full cursor-pointer accent-amber-400"
+            />
+          </label>
+          <div className="mt-2 grid grid-cols-3 gap-1.5">
+            {MOVES.map((m) => (
+              <button key={m} type="button" aria-pressed={moving === m} onClick={() => setMoving(m)} className={chip}>
+                {m}
+              </button>
+            ))}
+          </div>
+          <button type="button" onClick={() => engine.current?.burst()} className={`${chip} mt-1.5 w-full`}>
+            Burst
+          </button>
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={() => (loose ? engine.current?.restore() : engine.current?.float())}
+        aria-pressed={loose}
+        className="fixed bottom-4 right-4 z-50 md:bottom-[5.25rem] inline-flex h-11 items-center gap-2.5 border border-amber-400 bg-zinc-50 px-4 font-mono-strict text-[11px] uppercase tracking-[0.14em] text-zinc-900 transition-colors hover:bg-amber-400 hover:text-zinc-950 motion-reduce:hidden dark:bg-zinc-950 dark:text-zinc-100"
+      >
+        <Icon className="h-4 w-4" aria-hidden />
+        {loose ? 'Put it back' : 'Float'}
+      </button>
+    </>
   )
 }
