@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTheme } from '../context/ThemeContext'
 
 /**
  * A static image everywhere, upgraded to the live WebGL sculpture on desktops that want motion.
@@ -7,6 +8,7 @@ import { useEffect, useRef, useState } from 'react'
 export function Sculpture({ className = '' }: { className?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [live, setLive] = useState(false)
+  const { theme } = useTheme()
 
   useEffect(() => {
     const wanted = window.matchMedia(
@@ -33,7 +35,7 @@ export function Sculpture({ className = '' }: { className?: string }) {
   return (
     <div aria-hidden className={`pointer-events-none aspect-square ${className}`}>
       <img
-        src="/ribbon.webp"
+        src={theme === 'dark' ? '/ribbon.webp' : '/ribbon-light.webp'}
         alt=""
         width={900}
         height={900}

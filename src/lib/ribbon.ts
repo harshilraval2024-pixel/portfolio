@@ -1,6 +1,7 @@
 /**
- * The hero sculpture: one closed band on a knot-shaped path, brushed silver on one face and
- * burnt orange on the other. Raw WebGL, so it costs a few KB instead of a 3D library.
+ * The hero sculpture: one closed band on a knot-shaped path, built entirely from 0s and 1s.
+ * Every digit is a point on the band, turned in 3D and drawn on a plain 2D canvas, so it costs
+ * a few KB instead of a 3D library.
  */
 type Vec = [number, number, number]
 
@@ -15,55 +16,32 @@ const path = (t: number): Vec => {
   return [r * Math.cos(2 * t), r * Math.sin(2 * t) * 1.04, 0.58 * Math.sin(3 * t)]
 }
 
-function point(u: number, v: number): Vec {
+/** A point on the band: `u` runs along it, `w` across it from -1 to 1. */
+function point(u: number, w: number): Vec {
   const t = u * Math.PI * 2
   const along = norm(sub(path(t + 0.001), path(t - 0.001)))
   const n = norm(cross(along, [0, 0, 1]))
   const b = norm(cross(along, n))
   const twist = t * 3 + 0.6
   const x = add(mul(n, Math.cos(twist)), mul(b, Math.sin(twist)))
-  const y = cross(along, x)
-  const a = v * Math.PI * 2
-  const width = 0.25 + 0.07 * Math.sin(t * 2 + 1)
-  const px = Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.35 * width
-  const py = Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.8 * 0.032
-  return add(path(t), add(mul(x, px), mul(y, py)))
+  return add(path(t), mul(x, w * (0.25 + 0.07 * Math.sin(t * 2 + 1))))
 }
 
-const VERTEX = `
-attribute vec3 p, n; attribute float s; uniform vec3 pose; varying vec3 N, P; varying float S;
-mat3 rx(float a){return mat3(1,0,0, 0,cos(a),sin(a), 0,-sin(a),cos(a));}
-mat3 ry(float a){return mat3(cos(a),0,-sin(a), 0,1,0, sin(a),0,cos(a));}
-mat3 rz(float a){return mat3(cos(a),sin(a),0, -sin(a),cos(a),0, 0,0,1);}
-void main(){
-  mat3 R = rx(pose.x) * ry(pose.y) * rz(pose.z); P = R * p; N = R * n; S = s;
-  float f = 4.6 / (4.6 - P.z); gl_Position = vec4(P.xy * f * .527, -P.z * .2, 1.);
-}`
+const ALONG = 300
+const ACROSS = 8
+/** how far the sculpture reaches on screen at scale 1, over every pose it can take */
+const SCALE = 0.527
+/** the moment the static image shows; the live version carries on from it */
+const START = 3.2
+const SIZES = 6
 
-const FRAGMENT = `
-precision highp float; varying vec3 N, P; varying float S;
-float strip(vec3 r, vec3 d, float sharp){ return pow(max(dot(r, normalize(d)), 0.), sharp); }
-vec3 env(vec3 r){
-  vec3 c = mix(vec3(.035,.04,.045), vec3(.30,.32,.35), smoothstep(-.5, .9, r.y));
-  c += vec3(1.,.97,.93) * strip(r, vec3(-.55,.65,.5), 26.) * 1.5;
-  c += vec3(.82,.87,.95) * strip(r, vec3(.7,.2,.65), 60.) * 1.1;
-  c += vec3(.85,.45,.25) * strip(r, vec3(.65,-.65,.35), 7.) * .85;
-  c += vec3(.9) * smoothstep(.06, 0., abs(r.y - .18)) * smoothstep(-.2, .7, -r.x) * .55;
-  return c;
+/** a hash that flips each digit now and then, at its own moment */
+const bit = (i: number, t: number) => (Math.sin(i * 12.9898 + Math.floor(t * 1.4 + (i % 7) / 7) * 78.233) * 43758.5453) % 1 > 0 ? 1 : 0
+
+const palettes = {
+  dark: ['#d98255', '#e8e6e1'],
+  light: ['#bd5f2c', '#1b1f22'],
 }
-void main(){
-  vec3 n = normalize(N), v = normalize(vec3(0,0,4.6) - P); if (dot(n, v) < 0.) n = -n;
-  float face = smoothstep(.485, .515, S) * (1. - smoothstep(.985, 1., S));
-  vec3 base = mix(vec3(.80,.82,.84), vec3(.85,.45,.27), face);
-  float brush = 1. + .035 * sin(S * 900.) + .02 * sin(S * 2300.);
-  float fresnel = pow(1. - max(dot(n, v), 0.), 4.);
-  vec3 col = env(reflect(-v, n)) * base * brush * 1.25
-    + base * max(dot(n, normalize(vec3(-.4,.7,.6))), 0.) * .16 * (1. + face * 1.6)
-    + vec3(fresnel) * .28;
-  col *= mix(.45, 1., smoothstep(-1.3, .5, P.z));
-  col = col / (1. + col * .22) * 1.12;
-  gl_FragColor = vec4(pow(col, vec3(.95)), 1.);
-}`
 
 export interface RibbonOptions {
   /** draw one frame only (used to produce the static image) */
@@ -73,65 +51,43 @@ export interface RibbonOptions {
   onLost?: () => void
 }
 
-/** Starts the sculpture on the canvas. Returns a cleanup function, or null if the device can't run it well. */
-export function startRibbon(canvas: HTMLCanvasElement, { still, onReady, onLost }: RibbonOptions = {}) {
-  const gl = canvas.getContext('webgl', {
-    antialias: true,
-    preserveDrawingBuffer: still,
-    // no software rendering: those machines keep the static image
-    failIfMajorPerformanceCaveat: !still,
-    powerPreference: 'low-power',
-  })
-  if (!gl) return null
+/** Starts the sculpture on the canvas. Returns a cleanup function, or null if the device can't run it. */
+export function startRibbon(canvas: HTMLCanvasElement, { still, onReady }: RibbonOptions = {}) {
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return null
 
-  const U = 420
-  const V = 48
-  const position: number[] = []
-  const normal: number[] = []
-  const side: number[] = []
-  const index: number[] = []
-  const e = 0.0006
-  for (let i = 0; i <= U; i++)
-    for (let j = 0; j <= V; j++) {
-      const u = i / U
-      const v = j / V
-      position.push(...point(u, v))
-      normal.push(...norm(cross(sub(point(u + e, v), point(u - e, v)), sub(point(u, v + e), point(u, v - e)))))
-      side.push(v)
-    }
-  for (let i = 0; i < U; i++)
-    for (let j = 0; j < V; j++) {
-      const a = i * (V + 1) + j
-      const b = a + V + 1
-      index.push(a, b, a + 1, b, b + 1, a + 1)
+  const dots: { p: Vec; edge: number; id: number }[] = []
+  for (let i = 0; i < ALONG; i++)
+    for (let j = 0; j < ACROSS; j++) {
+      const w = (j / (ACROSS - 1)) * 2 - 1
+      dots.push({ p: point(i / ALONG, w), edge: Math.abs(w) > 0.7 ? 1 : 0, id: i * ACROSS + j })
     }
 
-  const program = gl.createProgram()!
-  for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
-    const shader = gl.createShader(type)!
-    gl.shaderSource(shader, source)
-    gl.compileShader(shader)
-    gl.attachShader(program, shader)
-  }
-  gl.linkProgram(program)
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null
-  gl.useProgram(program)
+  /** pre-drawn digits: [theme colour][digit][size] */
+  let atlas: HTMLCanvasElement[][][] = []
+  let theme = ''
+  const isDark = () => document.documentElement.classList.contains('dark')
 
-  const attribute = (name: string, data: number[], size: number) => {
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW)
-    const location = gl.getAttribLocation(program, name)
-    gl.enableVertexAttribArray(location)
-    gl.vertexAttribPointer(location, size, gl.FLOAT, false, 0, 0)
+  const bake = () => {
+    theme = isDark() ? 'dark' : 'light'
+    const unit = canvas.width / 600
+    atlas = palettes[theme as 'dark' | 'light'].map((colour) =>
+      [0, 1].map((digit) =>
+        Array.from({ length: SIZES }, (_, k) => {
+          const px = (7 + k * 1.7) * unit
+          const glyph = document.createElement('canvas')
+          glyph.width = glyph.height = Math.ceil(px * 1.4)
+          const g = glyph.getContext('2d')!
+          g.font = `600 ${px}px "JetBrains Mono", ui-monospace, monospace`
+          g.textAlign = 'center'
+          g.textBaseline = 'middle'
+          g.fillStyle = colour
+          g.fillText(String(digit), glyph.width / 2, glyph.height / 2)
+          return glyph
+        }),
+      ),
+    )
   }
-  attribute('p', position, 3)
-  attribute('n', normal, 3)
-  attribute('s', side, 1)
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer())
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(index), gl.STATIC_DRAW)
-  gl.enable(gl.DEPTH_TEST)
-  gl.clearColor(0, 0, 0, 0)
-  const pose = gl.getUniformLocation(program, 'pose')
 
   let leanX = 0
   let leanY = 0
@@ -143,22 +99,39 @@ export function startRibbon(canvas: HTMLCanvasElement, { still, onReady, onLost 
   let last = 0
 
   const draw = () => {
-    // the first frame (elapsed 0) is the same pose as the static image
+    if (theme !== (isDark() ? 'dark' : 'light')) bake()
     const t = elapsed / 1000
-    gl.uniform3f(
-      pose,
-      -0.52 + Math.sin(t * 0.21) * 0.1 + leanY,
-      0.46 + Math.sin(t * 0.15) * 0.16 + leanX,
-      0.35 + t * 0.045,
-    )
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-    gl.drawElements(gl.TRIANGLES, index.length, gl.UNSIGNED_SHORT, 0)
+    // the first frame (elapsed 0) is the same pose as the static image
+    const rx = -0.52 + Math.sin(t * 0.21) * 0.1 + leanY
+    const ry = 0.46 + Math.sin(t * 0.15) * 0.16 + leanX
+    const rz = 0.35 + t * 0.045
+    const [cx, sx, cy, sy, cz, sz] = [Math.cos(rx), Math.sin(rx), Math.cos(ry), Math.sin(ry), Math.cos(rz), Math.sin(rz)]
+    const half = canvas.width / 2
+    const projected = dots.map((d) => {
+      let [x, y, z] = d.p
+      ;[x, y] = [cz * x - sz * y, sz * x + cz * y]
+      ;[x, z] = [cy * x + sy * z, -sy * x + cy * z]
+      ;[y, z] = [cx * y - sx * z, sx * y + cx * z]
+      const f = 4.6 / (4.6 - z)
+      return { d, x: half + x * f * SCALE * half, y: half - y * f * SCALE * half, z }
+    })
+    // far digits first, so near ones sit on top
+    projected.sort((a, b) => a.z - b.z)
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+    for (const { d, x, y, z } of projected) {
+      const near = Math.min(1, Math.max(0, (z + 1.5) / 3))
+      const glyph = atlas[d.edge][bit(d.id, t + START)][Math.min(SIZES - 1, Math.floor(near * SIZES))]
+      ctx.globalAlpha = 0.18 + near * 0.82
+      ctx.drawImage(glyph, x - glyph.width / 2, y - glyph.height / 2)
+    }
+    ctx.globalAlpha = 1
   }
+
   const resize = () => {
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
     const size = Math.round(canvas.clientWidth * dpr)
     if (size && canvas.width !== size) canvas.width = canvas.height = size
-    gl.viewport(0, 0, canvas.width, canvas.height)
+    bake()
     draw()
   }
   const frame = (now: number) => {
@@ -177,15 +150,9 @@ export function startRibbon(canvas: HTMLCanvasElement, { still, onReady, onLost 
       raf = last = 0
     }
   }
-
   const onPointer = (event: PointerEvent) => {
     targetX = (event.clientX / window.innerWidth - 0.5) * 0.5
     targetY = (event.clientY / window.innerHeight - 0.5) * 0.35
-  }
-  const lost = (event: Event) => {
-    event.preventDefault()
-    cancelAnimationFrame(raf)
-    onLost?.()
   }
   const sizes = new ResizeObserver(resize)
   const view = new IntersectionObserver(([entry]) => {
@@ -193,23 +160,30 @@ export function startRibbon(canvas: HTMLCanvasElement, { still, onReady, onLost 
     play()
   })
 
-  resize()
-  onReady?.()
-  if (!still) {
-    sizes.observe(canvas)
-    view.observe(canvas)
-    window.addEventListener('pointermove', onPointer, { passive: true })
-    document.addEventListener('visibilitychange', play)
-    canvas.addEventListener('webglcontextlost', lost)
-    play()
+  // the digits need their font before the first frame, or they'd be drawn in a stand-in
+  const start = () => {
+    resize()
+    onReady?.()
+    if (!still) {
+      sizes.observe(canvas)
+      view.observe(canvas)
+      window.addEventListener('pointermove', onPointer, { passive: true })
+      document.addEventListener('visibilitychange', play)
+      play()
+    }
   }
+  let stopped = false
+  document.fonts
+    .load('600 20px "JetBrains Mono"')
+    .catch(() => undefined)
+    .then(() => !stopped && start())
 
   return () => {
+    stopped = true
     cancelAnimationFrame(raf)
     sizes.disconnect()
     view.disconnect()
     window.removeEventListener('pointermove', onPointer)
     document.removeEventListener('visibilitychange', play)
-    canvas.removeEventListener('webglcontextlost', lost)
   }
 }
