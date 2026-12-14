@@ -16,27 +16,27 @@ const path = (t: number): Vec => {
   return [r * Math.cos(2 * t), r * Math.sin(2 * t) * 1.04, 0.58 * Math.sin(3 * t)]
 }
 
-/** A point on the band: `u` runs along it, `w` across it from -1 to 1. */
-function point(u: number, w: number): Vec {
+/** The band at position `u` along it: its centre line, and the half-width vector that points across it. */
+function slice(u: number): { centre: Vec; across: Vec } {
   const t = u * Math.PI * 2
   const along = norm(sub(path(t + 0.001), path(t - 0.001)))
   const n = norm(cross(along, [0, 0, 1]))
   const b = norm(cross(along, n))
   const twist = t * 3 + 0.6
   const x = add(mul(n, Math.cos(twist)), mul(b, Math.sin(twist)))
-  return add(path(t), mul(x, w * (0.25 + 0.07 * Math.sin(t * 2 + 1))))
+  return { centre: path(t), across: mul(x, 0.25 + 0.07 * Math.sin(t * 2 + 1)) }
 }
 
 const ALONG = 300
 const ACROSS = 8
 /** how far the sculpture reaches on screen at scale 1, over every pose it can take */
-const SCALE = 0.527
+const SCALE = 0.503
 /** the moment the static image shows; the live version carries on from it */
 const START = 3.2
 const SIZES = 6
 
 /** a hash that flips each digit now and then, at its own moment */
-const bit = (i: number, t: number) => (Math.sin(i * 12.9898 + Math.floor(t * 1.4 + (i % 7) / 7) * 78.233) * 43758.5453) % 1 > 0 ? 1 : 0
+const bit = (i: number, t: number) => (Math.sin(i * 12.9898 + Math.floor(t * 2.6 + (i % 7) / 7) * 78.233) * 43758.5453) % 1 > 0 ? 1 : 0
 
 const palettes = {
   dark: ['#d98255', '#e8e6e1'],
@@ -56,11 +56,12 @@ export function startRibbon(canvas: HTMLCanvasElement, { still, onReady }: Ribbo
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
 
-  const dots: { p: Vec; edge: number; id: number }[] = []
+  const slices = Array.from({ length: ALONG }, (_, i) => slice(i / ALONG))
+  const dots: { i: number; w: number; edge: number; id: number }[] = []
   for (let i = 0; i < ALONG; i++)
     for (let j = 0; j < ACROSS; j++) {
       const w = (j / (ACROSS - 1)) * 2 - 1
-      dots.push({ p: point(i / ALONG, w), edge: Math.abs(w) > 0.7 ? 1 : 0, id: i * ACROSS + j })
+      dots.push({ i, w, edge: Math.abs(w) > 0.7 ? 1 : 0, id: i * ACROSS + j })
     }
 
   /** pre-drawn digits: [theme colour][digit][size] */
@@ -101,27 +102,34 @@ export function startRibbon(canvas: HTMLCanvasElement, { still, onReady }: Ribbo
   const draw = () => {
     if (theme !== (isDark() ? 'dark' : 'light')) bake()
     const t = elapsed / 1000
-    // the first frame (elapsed 0) is the same pose as the static image
-    const rx = -0.52 + Math.sin(t * 0.21) * 0.1 + leanY
-    const ry = 0.46 + Math.sin(t * 0.15) * 0.16 + leanX
-    const rz = 0.35 + t * 0.045
+    // always turning: a steady spin, a slow nod and a slow roll, so it never settles into one view
+    const rx = -0.45 + Math.sin(t * 0.45) * 0.3 + leanY
+    const ry = 0.46 + t * 0.32 + leanX
+    const rz = 0.35 + Math.sin(t * 0.3) * 0.3
     const [cx, sx, cy, sy, cz, sz] = [Math.cos(rx), Math.sin(rx), Math.cos(ry), Math.sin(ry), Math.cos(rz), Math.sin(rz)]
     const half = canvas.width / 2
+    // a ripple runs along the band, and a pulse of light runs after it
+    const ripple = slices.map((_, i) => 1 + 0.18 * Math.sin((i / ALONG) * 31.4 - t * 2.2))
+    const pulse = slices.map((_, i) => 0.5 + 0.5 * Math.sin((i / ALONG) * 18.8 - t * 3))
     const projected = dots.map((d) => {
-      let [x, y, z] = d.p
+      const { centre, across } = slices[d.i]
+      const k = d.w * ripple[d.i]
+      let x = centre[0] + across[0] * k
+      let y = centre[1] + across[1] * k
+      let z = centre[2] + across[2] * k
       ;[x, y] = [cz * x - sz * y, sz * x + cz * y]
       ;[x, z] = [cy * x + sy * z, -sy * x + cy * z]
       ;[y, z] = [cx * y - sx * z, sx * y + cx * z]
       const f = 4.6 / (4.6 - z)
-      return { d, x: half + x * f * SCALE * half, y: half - y * f * SCALE * half, z }
+      return { d, x: half + x * f * SCALE * half, y: half - y * f * SCALE * half, z, lit: pulse[d.i] }
     })
     // far digits first, so near ones sit on top
     projected.sort((a, b) => a.z - b.z)
     ctx.clearRect(0, 0, canvas.width, canvas.height)
-    for (const { d, x, y, z } of projected) {
+    for (const { d, x, y, z, lit } of projected) {
       const near = Math.min(1, Math.max(0, (z + 1.5) / 3))
       const glyph = atlas[d.edge][bit(d.id, t + START)][Math.min(SIZES - 1, Math.floor(near * SIZES))]
-      ctx.globalAlpha = 0.18 + near * 0.82
+      ctx.globalAlpha = Math.min(1, (0.14 + near * 0.7) * (0.65 + lit * 0.5))
       ctx.drawImage(glyph, x - glyph.width / 2, y - glyph.height / 2)
     }
     ctx.globalAlpha = 1
@@ -134,7 +142,13 @@ export function startRibbon(canvas: HTMLCanvasElement, { still, onReady }: Ribbo
     bake()
     draw()
   }
+  const lowPower = window.matchMedia('(pointer: coarse)').matches
   const frame = (now: number) => {
+    // phones draw every other frame, which looks the same and saves battery
+    if (lowPower && last && now - last < 30) {
+      raf = requestAnimationFrame(frame)
+      return
+    }
     if (last) elapsed += Math.min(now - last, 50)
     last = now
     leanX += (targetX - leanX) * 0.04

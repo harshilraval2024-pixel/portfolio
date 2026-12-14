@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 
 /**
- * A static image everywhere, upgraded to the live WebGL sculpture on desktops that want motion.
+ * A static image first, upgraded to the live sculpture for everyone who hasn't asked for reduced motion.
  * The 3D code is only downloaded when it will be used, and only once the page is idle.
  */
 export function Sculpture({ className = '' }: { className?: string }) {
@@ -11,9 +11,8 @@ export function Sculpture({ className = '' }: { className?: string }) {
   const { theme } = useTheme()
 
   useEffect(() => {
-    const wanted = window.matchMedia(
-      '(min-width: 768px) and (pointer: fine) and (prefers-reduced-motion: no-preference)',
-    )
+    // alive on every device, except for visitors who asked for less motion
+    const wanted = window.matchMedia('(prefers-reduced-motion: no-preference)')
     if (!wanted.matches) return
 
     let stop: (() => void) | null | undefined

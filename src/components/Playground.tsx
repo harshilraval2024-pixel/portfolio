@@ -1,4 +1,5 @@
-import { Orbit, RotateCcw } from 'lucide-react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { ChevronUp, Orbit, RotateCcw, SlidersHorizontal } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 /* Two toys on one tiny physics loop:
@@ -54,6 +55,7 @@ function path(move: 'wave' | 'orbit', b: Body, t: number): [number, number, numb
 export function Playground() {
   const [loose, setLoose] = useState(false)
   const [floating, setFloating] = useState(false)
+  const [tuning, setTuning] = useState(false)
   const [speed, setSpeed] = useState(1)
   const [moving, setMoving] = useState<Move>('drift')
   // the animation loop reads these, so changing them doesn't restart it
@@ -299,6 +301,7 @@ export function Playground() {
       for (const b of bodies.values()) b.mode = 'spring'
       setLoose(false)
       setFloating(false)
+      setTuning(false)
       run()
     }
 
@@ -388,7 +391,12 @@ export function Playground() {
         if (weightless) lift()
       }, 120)
     }
-    const resized = () => adrift() && restore()
+    let width = window.innerWidth
+    const resized = () => {
+      if (window.innerWidth === width) return
+      width = window.innerWidth
+      if (adrift()) restore()
+    }
 
     window.addEventListener('pointerdown', down)
     window.addEventListener('pointermove', move)
@@ -418,51 +426,80 @@ export function Playground() {
   const Icon = loose ? RotateCcw : Orbit
 
   const chip =
-    'h-8 border px-2 font-mono-strict text-[10px] uppercase tracking-[0.12em] transition-colors border-zinc-300 hover:border-amber-400 aria-pressed:border-amber-400 aria-pressed:bg-amber-400 aria-pressed:text-zinc-950 dark:border-zinc-700'
+    'h-10 border px-2 font-mono-strict text-[10px] uppercase tracking-[0.12em] transition-colors border-zinc-300 hover:border-amber-400 aria-pressed:border-amber-400 aria-pressed:bg-amber-400 aria-pressed:text-zinc-950 md:h-9 dark:border-zinc-700'
 
   return (
-    <>
-      {floating && (
-        <div
-          role="group"
-          aria-label="Float controls"
-          className="fixed bottom-[4.25rem] right-4 z-50 w-60 border border-amber-400 bg-zinc-50 p-3 text-zinc-900 md:bottom-[8.5rem] dark:bg-zinc-950 dark:text-zinc-100"
-        >
-          <label className="block font-mono-strict text-[10px] uppercase tracking-[0.14em]">
-            <span className="flex justify-between">
-              Speed <output>{speed ? `${speed}×` : 'Frozen'}</output>
-            </span>
-            <input
-              type="range"
-              min={0}
-              max={MAX_SPEED}
-              step={0.25}
-              value={speed}
-              onChange={(e) => setSpeed(Number(e.target.value))}
-              className="mt-2 h-4 w-full cursor-pointer accent-amber-400"
-            />
-          </label>
-          <div className="mt-2 grid grid-cols-3 gap-1.5">
-            {MOVES.map((m) => (
-              <button key={m} type="button" aria-pressed={moving === m} onClick={() => setMoving(m)} className={chip}>
-                {m}
+    <div
+      className={`fixed bottom-4 right-4 z-50 flex flex-col border border-amber-400 bg-zinc-50 text-zinc-900 md:bottom-[5.25rem] motion-reduce:hidden dark:bg-zinc-950 dark:text-zinc-100 ${
+        floating ? 'w-[min(15rem,calc(100vw-2rem))]' : ''
+      }`}
+    >
+      <AnimatePresence initial={false}>
+        {floating && tuning && (
+          <motion.div
+            id="float-controls"
+            role="group"
+            aria-label="Float controls"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden"
+          >
+            <div className="border-b border-zinc-200 p-3 pb-2 dark:border-zinc-800">
+              <label className="block font-mono-strict text-[10px] uppercase tracking-[0.14em]">
+                <span className="flex justify-between">
+                  Speed <output>{speed ? `${speed}×` : 'Frozen'}</output>
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={MAX_SPEED}
+                  step={0.25}
+                  value={speed}
+                  onChange={(e) => setSpeed(Number(e.target.value))}
+                  className="mt-1 h-8 w-full cursor-pointer accent-amber-400"
+                />
+              </label>
+              <div className="mt-1 grid grid-cols-3 gap-1.5">
+                {MOVES.map((m) => (
+                  <button key={m} type="button" aria-pressed={moving === m} onClick={() => setMoving(m)} className={chip}>
+                    {m}
+                  </button>
+                ))}
+              </div>
+              <button type="button" onClick={() => engine.current?.burst()} className={`${chip} mt-1.5 w-full`}>
+                Burst
               </button>
-            ))}
-          </div>
-          <button type="button" onClick={() => engine.current?.burst()} className={`${chip} mt-1.5 w-full`}>
-            Burst
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {/* one control: the main button floats the page or puts it back, and the arrow beside it opens the settings */}
+      <div className="flex">
+        <button
+          type="button"
+          onClick={() => (loose ? engine.current?.restore() : engine.current?.float())}
+          aria-pressed={loose}
+          className="inline-flex h-11 flex-1 items-center gap-2.5 px-4 font-mono-strict text-[11px] uppercase tracking-[0.14em] transition-colors hover:bg-amber-400 hover:text-zinc-950 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-amber-400"
+        >
+          <Icon className="h-4 w-4" aria-hidden />
+          {loose ? 'Put it back' : 'Float'}
+        </button>
+        {floating && (
+          <button
+            type="button"
+            aria-label={tuning ? 'Hide float settings' : 'Show float settings'}
+            aria-expanded={tuning}
+            aria-controls="float-controls"
+            onClick={() => setTuning((v) => !v)}
+            className="inline-flex h-11 w-11 items-center justify-center border-l border-amber-400 transition-colors hover:bg-amber-400 hover:text-zinc-950 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-amber-400"
+          >
+            <SlidersHorizontal className="h-4 w-4" aria-hidden />
+            <ChevronUp className={`ml-0.5 h-3 w-3 transition-transform duration-300 ${tuning ? 'rotate-180' : ''}`} aria-hidden />
           </button>
-        </div>
-      )}
-      <button
-        type="button"
-        onClick={() => (loose ? engine.current?.restore() : engine.current?.float())}
-        aria-pressed={loose}
-        className="fixed bottom-4 right-4 z-50 md:bottom-[5.25rem] inline-flex h-11 items-center gap-2.5 border border-amber-400 bg-zinc-50 px-4 font-mono-strict text-[11px] uppercase tracking-[0.14em] text-zinc-900 transition-colors hover:bg-amber-400 hover:text-zinc-950 motion-reduce:hidden dark:bg-zinc-950 dark:text-zinc-100"
-      >
-        <Icon className="h-4 w-4" aria-hidden />
-        {loose ? 'Put it back' : 'Float'}
-      </button>
-    </>
+        )}
+      </div>
+    </div>
   )
 }
