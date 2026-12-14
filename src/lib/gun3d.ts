@@ -42,6 +42,8 @@ export type Gun3D = {
   eject: () => { x: number; y: number }
   pivot: () => { x: number; y: number }
   recoil: (kick: number, rise: number) => void
+  /** Screw a suppressor onto the muzzle: the shot then leaves from its end and the flash is almost gone. */
+  setSilencer: (on: boolean) => void
   dispose: () => void
 }
 
@@ -455,6 +457,25 @@ export function createGun3D(host: HTMLElement): Gun3D | null {
     })
   })
 
+  // the suppressor: a long dark tube with baffle rings and a copper band, hidden until it is switched on
+  const sup = new Group()
+  sup.visible = false
+  gun.add(sup)
+  const tube = part(new CylinderGeometry(0.26, 0.26, 1.9, 28), dark, 7.1, 1.0, 0, sup)
+  tube.rotation.z = Math.PI / 2
+  for (let i = 0; i < 6; i++) {
+    const r = part(new CylinderGeometry(0.285, 0.285, 0.07, 28), gunmetal, 6.4 + i * 0.28, 1.0, 0, sup)
+    r.rotation.z = Math.PI / 2
+  }
+  const band = part(new CylinderGeometry(0.29, 0.29, 0.09, 28), copper, 6.2, 1.0, 0, sup)
+  band.rotation.z = Math.PI / 2
+  const tip = part(new CylinderGeometry(0.21, 0.21, 0.12, 24), gunmetal, 8.08, 1.0, 0, sup)
+  tip.rotation.z = Math.PI / 2
+  const hole = part(new CylinderGeometry(0.1, 0.1, 0.14, 16), dark, 8.1, 1.0, 0, sup)
+  hole.rotation.z = Math.PI / 2
+  const muzzlePt = MUZZLE.clone()
+  let fx = 1 // how strong the flash is: almost none with the suppressor on
+
   const cyanLight = new PointLight(CYAN, 1.2, 7, 1.6)
   cyanLight.position.set(1.8, 0.9, 1.1)
   gun.add(cyanLight)
@@ -533,11 +554,11 @@ export function createGun3D(host: HTMLElement): Gun3D | null {
     energy *= Math.exp(-7.5 * dt)
     flash += (energy - flash) * (1 - Math.exp(-(energy > flash ? 38 : 11) * dt))
     warm = Math.min(1, warm + energy * dt * 4.5) * Math.exp(-1.6 * dt)
-    bloom.material.opacity = flash * 0.85
-    burst.material.opacity = flash
+    bloom.material.opacity = flash * 0.85 * fx
+    burst.material.opacity = flash * fx
     bloom.scale.setScalar(2.6 + flash * 2.2)
     burst.scale.setScalar(1.5 + flash * 1.5)
-    flashLight.intensity = flash * 16
+    flashLight.intensity = flash * 16 * fx
     // at rest the cyan lines hum softly; a shot floods them, the turbine spins up and the heat lingers
     cyan.emissiveIntensity = 1.5 + Math.sin(now / 900) * 0.15 + warm * 2.2 + flash * 2
     cyanLight.intensity = 1.2 + warm * 4 + flash * 5
@@ -572,7 +593,7 @@ export function createGun3D(host: HTMLElement): Gun3D | null {
     },
     muzzle() {
       apply(performance.now() / 1000)
-      return toScreen(MUZZLE)
+      return toScreen(muzzlePt)
     },
     eject() {
       apply(performance.now() / 1000)
@@ -585,8 +606,17 @@ export function createGun3D(host: HTMLElement): Gun3D | null {
       kick = k
       rise = r
       pv += 26
-      energy = 1
+      energy = fx < 1 ? 0.3 : 1
       bloom.material.rotation = burst.material.rotation = Math.random() * Math.PI * 2
+    },
+    setSilencer(on) {
+      sup.visible = on
+      fx = on ? 0.06 : 1
+      muzzlePt.x = on ? 8.2 : MUZZLE.x
+      const dx = on ? 2.2 : 0
+      bloom.position.x = MUZZLE.x + 0.35 + dx
+      burst.position.x = MUZZLE.x + 0.45 + dx
+      flashLight.position.x = MUZZLE.x + 0.5 + dx
     },
     dispose() {
       cancelAnimationFrame(raf)

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronUp, Crosshair, Hand, RotateCcw, Swords, X, SlidersHorizontal, Volume2, VolumeX } from 'lucide-react'
+import { ChevronUp, Crosshair, Hand, RotateCcw, Swords, X, SlidersHorizontal, Volume2, VolumeX, Volume1 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { clearHeap, isSmall, topple, tumble } from '../lib/bodyFall'
@@ -167,12 +167,18 @@ function impact(layer: HTMLElement, x: number, y: number, ang: number, ink: stri
 
 /** A brass casing thrown out of the gun, bouncing once on the floor. */
 /** Everything the muzzle gives off: a soft spill of light on the page, drifting smoke, a few hot sparks and a wisp of smoke from the barrel. */
-function muzzleFx(x: number, y: number, a: number) {
+function muzzleFx(x: number, y: number, a: number, quiet = false) {
   const add = (css: string) => {
     const d = document.createElement('div')
     d.style.cssText = `position:fixed;left:${x}px;top:${y}px;pointer-events:none;z-index:70;${css}`
     document.body.appendChild(d)
     return d
+  }
+  // suppressed: no flash and no sparks, only a faint wisp leaving the end of the suppressor
+  if (quiet) {
+    const w = add('width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:rgba(190,182,174,.22);filter:blur(6px)')
+    w.animate([{ transform: 'translate(0,0) scale(.4)', opacity: 0 }, { opacity: 0.35, offset: 0.25 }, { transform: `translate(${Math.cos(a) * 18}px,${Math.sin(a) * 18 - 40}px) scale(2.2)`, opacity: 0 }], { duration: 1300, easing: 'ease-out' }).onfinish = () => w.remove()
+    return
   }
   // light spilling onto the page: it swells and fades along one smooth curve
   const spill = add('width:260px;height:260px;margin:-130px 0 0 -130px;border-radius:50%;mix-blend-mode:screen;background:radial-gradient(circle,rgba(255,196,120,.55),rgba(255,130,60,.22) 38%,rgba(255,110,40,0) 70%)')
@@ -238,7 +244,6 @@ function ejectCasing(x: number, y: number, up: number, back: number) {
         bounced = true
         vy = -vy * 0.35
         vx *= 0.5
-        window.setTimeout(() => loudOn && sound.casing(), t * 1000)
       } else {
         vy = 0
         vx = 0
@@ -253,12 +258,16 @@ function ejectCasing(x: number, y: number, up: number, back: number) {
 function shake(power: number, ms: number) {
   const main = document.querySelector<HTMLElement>(document.documentElement.classList.contains('war-zone-on') ? '#war-arena > div' : 'main')
   if (!main) return
-  const f: Keyframe[] = []
-  for (let i = 0; i <= 12; i++) {
-    const k = (1 - i / 12) * power
-    f.push({ transform: `translate(${rand(-k, k)}px,${rand(-k, k)}px)` })
+  // a slow, damped sway that settles by itself, instead of quick random jumps
+  const dir = Math.random() < 0.5 ? -1 : 1
+  const f: Keyframe[] = [{ transform: 'translate(0,0)', offset: 0 }]
+  const steps = 5
+  for (let i = 1; i <= steps; i++) {
+    const k = power * 0.16 * Math.pow(0.5, i - 1) * (i % 2 ? 1 : -1) * dir
+    f.push({ transform: `translate(${k}px,${k * 0.6}px)`, offset: i / (steps + 1) })
   }
-  main.animate(f, { duration: ms, composite: 'add' })
+  f.push({ transform: 'translate(0,0)', offset: 1 })
+  main.animate(f, { duration: Math.max(ms * 2.4, 800), easing: 'ease-in-out', composite: 'add' })
 }
 
 const chip =
@@ -269,6 +278,7 @@ export function Blaster() {
   const gun: GunKey = 'arc'
   const [mode, setMode] = useState<Mode>('single')
   const [loud, setLoud] = useState(true)
+  const [quiet, setQuiet] = useState(false)
   const [down, setDown] = useState(0)
   const [zone, setZone] = useState(false)
   const [open, setOpen] = useState(false)
@@ -279,15 +289,16 @@ export function Blaster() {
   const rig = useRef<Gun3D | null>(null)
   const layer = useRef<HTMLDivElement>(null)
   // handlers read these, so changing a setting never re-attaches them
-  const cfg = useRef({ gun, mode, loud })
+  const cfg = useRef({ gun, mode, loud, quiet })
   const inZone = useRef(false)
   const zoneOnly = useRef(false) // the popup was opened straight from the home page, so closing it puts the gun away too
   const dead = useRef(new Map<HTMLElement, Fell>())
   useEffect(() => {
-    cfg.current = { gun, mode, loud }
+    cfg.current = { gun, mode, loud, quiet }
     loudOn = loud
     mix.loud = loud
-  }, [gun, mode, loud])
+    rig.current?.setSilencer(quiet)
+  }, [gun, mode, loud, quiet])
   useEffect(() => {
     const r = () => redraw((n) => n + 1)
     addEventListener('resize', r)
@@ -361,7 +372,7 @@ export function Blaster() {
       const foe = document.elementsFromPoint(x, y).find((n) => n.hasAttribute('data-war-target')) as HTMLElement | undefined
       if (foe) {
         impact(root, x, y, Math.atan2(y - fromY, x - fromX), COPPER)
-        if (cfg.current.loud) sound.hit()
+        if (cfg.current.loud && !cfg.current.quiet) sound.hit()
         window.dispatchEvent(new CustomEvent('war:hit', { detail: { el: foe, x, y, power, loud: cfg.current.loud } }))
         return
       }
@@ -374,7 +385,7 @@ export function Blaster() {
       const ang = Math.atan2(y - fromY, x - fromX)
       impact(root, x, y, ang, el ? getComputedStyle(el).color : COPPER)
       if (!el) return
-      if (cfg.current.loud) sound.hit()
+      if (cfg.current.loud && !cfg.current.quiet) sound.hit()
       if (dead.current.has(el)) {
         flinch(el, fromX, fromY, x, y, 0.8)
         return
@@ -392,15 +403,16 @@ export function Blaster() {
       const spec = GUNS[cfg.current.gun]
       const { a, muzzle: m, eject } = point()
       last = performance.now()
-      rig.current?.recoil(spec.kick, spec.rise)
-      muzzleFx(m.x, m.y, a)
+      const q = cfg.current.quiet
+      rig.current?.recoil(spec.kick * (q ? 0.45 : 1), spec.rise * (q ? 0.5 : 1))
+      muzzleFx(m.x, m.y, a, q)
       // brass out of the ejection port (a pump gun throws it as it is racked)
       if (eject) {
         const up = a - Math.PI / 2 + rand(-0.4, 0.4)
         window.setTimeout(() => ejectCasing(eject.x, eject.y, up, -Math.cos(a)), 0)
       }
-      if (cfg.current.loud) sound.shot(cfg.current.gun)
-      if (spec.kick > 15) shake(spec.kick / 3, 360)
+      if (cfg.current.loud) (q ? sound.shotQuiet() : sound.shot(cfg.current.gun))
+      if (spec.kick > 15 && !q) shake(spec.kick / 3, 360)
       const dist = Math.hypot(aim.x - m.x, aim.y - m.y)
       for (let i = 0; i < spec.pellets; i++) {
         const spread = spec.spread * Math.min(1, dist / 500)
@@ -409,7 +421,7 @@ export function Blaster() {
         const len = Math.hypot(x - m.x, y - m.y)
         const ang = Math.atan2(y - m.y, x - m.x)
         const t = document.createElement('div')
-        t.style.cssText = `position:fixed;left:${m.x}px;top:${m.y}px;width:${len}px;height:2px;margin-top:-1px;background:linear-gradient(90deg,rgba(217,130,85,0),rgba(217,130,85,.85) 60%,#fff3d8);box-shadow:0 0 7px rgba(255,160,80,.8);transform-origin:0 50%;pointer-events:none;z-index:70`
+        t.style.cssText = `position:fixed;left:${m.x}px;top:${m.y}px;width:${len}px;height:2px;margin-top:-1px;background:linear-gradient(90deg,rgba(217,130,85,0),rgba(217,130,85,.85) 60%,#fff3d8);box-shadow:${q ? 'none' : '0 0 7px rgba(255,160,80,.8)'};opacity:${q ? 0.4 : 1};transform-origin:0 50%;pointer-events:none;z-index:70`
         document.body.appendChild(t)
         t.animate(
           [
@@ -581,7 +593,11 @@ export function Blaster() {
                 <p className="mt-1.5 font-mono-strict text-[9px] uppercase tracking-[0.1em] text-zinc-500">
                   {mode === 'single' ? 'One shot per tap' : mode === 'burst' ? 'Three shots per tap' : 'Hold to keep firing'} · hold Ctrl for auto
                 </p>
-                <button type="button" aria-pressed={loud} onClick={() => setLoud((v) => !v)} className={`${chip} mt-3 inline-flex w-full items-center justify-center gap-2`}>
+                <button type="button" aria-pressed={quiet} onClick={() => setQuiet((v) => !v)} className={`${chip} mt-3 inline-flex w-full items-center justify-center gap-2`}>
+                  <Volume1 className="h-4 w-4" aria-hidden />
+                  Silencer {quiet ? 'on' : 'off'}
+                </button>
+                <button type="button" aria-pressed={loud} onClick={() => setLoud((v) => !v)} className={`${chip} mt-1.5 inline-flex w-full items-center justify-center gap-2`}>
                   {loud ? <Volume2 className="h-4 w-4" aria-hidden /> : <VolumeX className="h-4 w-4" aria-hidden />}
                   Sound {loud ? 'on' : 'off'}
                 </button>
