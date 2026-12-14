@@ -131,16 +131,16 @@ function Tile({ skill: [name, mark], index }: { skill: Skill; index: number }) {
       initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-30px' }}
-      transition={{ duration: 0.4, delay: index * 0.04 }}
+      transition={{ duration: 0.9, delay: index * 0.06, ease: [0.22, 1, 0.36, 1] }}
       style={{ ['--brand' as string]: `#${brand}`, ['--on-brand' as string]: inkOn(brand) }}
-      className={`group relative isolate -ml-px -mt-px flex aspect-square flex-col items-center justify-center gap-1.5 overflow-hidden border px-1 text-center transition-colors duration-300 hover:text-[var(--on-brand)] ${rule}`}
+      className={`group relative isolate -ml-px -mt-px flex aspect-square flex-col items-center justify-center gap-1.5 overflow-hidden border px-1 text-center transition-colors duration-[700ms] ease-[cubic-bezier(.22,1,.36,1)] hover:text-[var(--on-brand)] ${rule}`}
     >
       {/* the brand colour floods the tile from below */}
       <span
         aria-hidden
-        className="absolute inset-0 -z-10 translate-y-full bg-[var(--brand)] opacity-0 transition-[translate,opacity] duration-300 ease-out group-hover:translate-y-0 group-hover:opacity-100"
+        className="absolute inset-0 -z-10 translate-y-full bg-[var(--brand)] opacity-0 transition-[translate,opacity] duration-[800ms] ease-[cubic-bezier(.22,1,.36,1)] group-hover:translate-y-0 group-hover:opacity-100"
       />
-      <span className="transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-110">
+      <span className="transition-transform duration-[800ms] ease-[cubic-bezier(.22,1,.36,1)] group-hover:-translate-y-1 group-hover:scale-110">
         {Line ? (
           <Line className="h-6 w-6" strokeWidth={1.5} aria-hidden />
         ) : (

@@ -82,7 +82,7 @@ function Frame({ w }: { w: Work }) {
   return (
     <div className="stage group relative [perspective:1400px]" onPointerMove={onMove} onPointerLeave={onLeave}>
       {/* accent plate that slides out from under the screen on hover */}
-      <div aria-hidden className="absolute inset-0 translate-x-3 translate-y-3 bg-amber-400 transition-transform duration-500 group-hover:translate-x-6 group-hover:translate-y-6" />
+      <div aria-hidden className="absolute inset-0 translate-x-3 translate-y-3 bg-amber-400 transition-transform duration-[800ms] group-hover:translate-x-6 group-hover:translate-y-6" />
       <motion.div style={{ rotateX, rotateY }} className={`relative border bg-zinc-900 ${rule}`}>
         <div className="flex items-center justify-between gap-3 border-b border-zinc-800 px-4 py-2.5 font-mono-strict text-[10px] uppercase tracking-[0.16em] text-zinc-400">
           <span className="truncate">{w.host}</span>

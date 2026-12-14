@@ -48,7 +48,7 @@ export function About() {
       <ul className="mt-20 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-4">
         {highlights.map((h, i) => (
           <li key={h.title}>
-            <Reveal delay={i * 0.08} className={`group h-full border-t pb-12 pt-5 transition-colors hover:border-amber-400 ${rule}`}>
+            <Reveal delay={i * 0.08} className={`group h-full border-t pb-12 pt-5 transition-colors duration-[700ms] hover:border-amber-400 ${rule}`}>
               <span className={`font-mono-strict text-xs ${accentText}`}>0{i + 1}</span>
               <h3 className="mt-8 text-2xl font-semibold leading-tight tracking-tight">
                 {h.title}

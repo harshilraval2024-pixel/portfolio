@@ -430,6 +430,7 @@ export function Playground() {
 
   return (
     <div
+      data-blaster-ui
       className={`fixed bottom-4 right-4 z-50 flex flex-col border border-amber-400 bg-zinc-50 text-zinc-900 md:bottom-[5.25rem] motion-reduce:hidden dark:bg-zinc-950 dark:text-zinc-100 ${
         floating ? 'w-[min(15rem,calc(100vw-2rem))]' : ''
       }`}

@@ -64,7 +64,7 @@ export function MaskUp({ children }: { children: ReactNode }) {
               className="inline-block"
               initial={false}
               animate={{ y: inView || reduced ? '0%' : '115%' }}
-              transition={{ duration: 0.8, delay: n++ * 0.12, ease }}
+              transition={{ duration: 1.3, delay: n++ * 0.16, ease }}
             >
               {text}
             </motion.span>
@@ -94,7 +94,7 @@ export function Flip({ children }: { children: ReactNode }) {
                 className="inline-block origin-top"
                 initial={false}
                 animate={{ rotateX: shown ? 0 : -100, opacity: shown ? 1 : 0 }}
-                transition={{ duration: 0.5, delay: shown ? n++ * 0.04 : 0, ease }}
+                transition={{ duration: 0.9, delay: shown ? n++ * 0.06 : 0, ease }}
               >
                 {ch}
               </motion.span>
@@ -151,7 +151,7 @@ export function CountUp({ value }: { value: string }) {
 
   useEffect(() => {
     if (!inView) return
-    const controls = animate(0, target, { duration: reduced ? 0 : 1.6, ease, onUpdate: (v) => setN(Math.round(v)) })
+    const controls = animate(0, target, { duration: reduced ? 0 : 2.2, ease, onUpdate: (v) => setN(Math.round(v)) })
     return () => controls.stop()
   }, [inView, reduced, target])
 

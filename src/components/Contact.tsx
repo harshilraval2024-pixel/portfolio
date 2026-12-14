@@ -95,7 +95,7 @@ export function Contact() {
                     {...(l.href.startsWith('tel:') ? {} : { target: '_blank', rel: 'noreferrer' })}
                     className="group flex items-center justify-between py-4 font-display text-xl font-semibold transition-colors hover:text-amber-600 dark:hover:text-amber-400"
                   >
-                    <span className="transition-transform duration-300 group-hover:translate-x-2">{l.name}</span>
+                    <span className="transition-transform duration-[700ms] group-hover:translate-x-2">{l.name}</span>
                     <span aria-hidden className={accentText}>{l.note}</span>
                   </a>
                 </li>

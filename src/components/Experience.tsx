@@ -161,7 +161,7 @@ export function Experience() {
                   {g.wins.map(({ icon: Icon, title, line }) => (
                     <li
                       key={title}
-                      className={`group -ml-px -mt-px flex min-h-[11rem] flex-col justify-between border p-5 transition-colors duration-300 hover:bg-amber-400 hover:text-zinc-950 ${rule}`}
+                      className={`group -ml-px -mt-px flex min-h-[11rem] flex-col justify-between border p-5 transition-colors duration-[700ms] hover:bg-amber-400 hover:text-zinc-950 ${rule}`}
                     >
                       <Icon className={`h-8 w-8 transition-colors group-hover:text-zinc-950 ${accentText}`} strokeWidth={1.4} aria-hidden />
                       <div>

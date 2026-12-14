@@ -7,10 +7,12 @@ import { Experience } from './components/Experience'
 import { Footer } from './components/Footer'
 import { Hero } from './components/Hero'
 import { Navbar } from './components/Navbar'
+import { Blaster } from './components/Blaster'
 import { Playground } from './components/Playground'
 import { Projects } from './components/Projects'
 import { ScrollProgress } from './components/ScrollProgress'
 import { Skills } from './components/Skills'
+import { WarArena } from './components/WarArena'
 import { ThemeProvider } from './context/ThemeContext'
 
 export default function App() {
@@ -33,6 +35,8 @@ export default function App() {
         <ScrollProgress />
         <CursorRing />
         <Playground />
+        <Blaster />
+        <WarArena />
         <div className="relative z-10">
           <Navbar onOpenPalette={() => setPalette(true)} />
           <main>

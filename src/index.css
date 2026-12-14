@@ -132,7 +132,7 @@ body {
 /* Hero: headline lines rise into place once. */
 .hero-line {
   display: block;
-  animation: hero-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: hero-rise 1.2s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @keyframes hero-rise {
   from {
@@ -187,7 +187,7 @@ body {
   cursor: grab;
   touch-action: none;
   user-select: none;
-  transition: translate 0.25s ease, rotate 0.25s ease, color 0.25s ease;
+  transition: translate 0.5s ease, rotate 0.5s ease, color 0.5s ease;
 }
 .k-word {
   display: inline-block;
@@ -203,4 +203,193 @@ body {
   .k-ch:has(+ .k-ch:hover) {
     translate: 0 -0.07em;
   }
+}
+
+/* Blaster mode: aim with a crosshair and hide the soft cursor ring. */
+html.blaster-on,
+html.blaster-on * {
+  cursor: crosshair !important;
+}
+html.blaster-on [data-blaster-ui],
+html.blaster-on [data-blaster-ui] * {
+  cursor: pointer !important;
+}
+html.blaster-on .cursor-ring {
+  display: none;
+}
+
+/* While the gun is out the page is just the hero: client, work and project details are put away until it is holstered */
+html.blaster-on #projects,
+html.blaster-on #experience {
+  display: none !important;
+}
+
+/* The live-fire arena is a full-screen popup, shown only while the game is open */
+#war-arena {
+  display: none;
+}
+html.war-zone-on #war-arena {
+  display: block;
+}
+.war-floor {
+  background-image: linear-gradient(rgba(217, 130, 85, 0.34) 1.5px, transparent 1.5px), linear-gradient(90deg, rgba(217, 130, 85, 0.34) 1.5px, transparent 1.5px);
+  background-size: 64px 64px;
+  animation: war-grid 1.4s linear infinite;
+}
+@keyframes war-grid {
+  to {
+    background-position: 0 64px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .war-floor {
+    animation: none;
+  }
+}
+.war-sweep {
+  animation: war-sweep 3s linear infinite;
+}
+@keyframes war-sweep {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.war-low {
+  animation: war-low 1.1s ease-in-out infinite alternate;
+}
+@keyframes war-low {
+  to {
+    filter: brightness(1.8);
+  }
+}
+
+/* Interaction polish: cursors that say what will happen, and one slow, soft rhythm for every hover. */
+@layer base {
+  a[href],
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='tab'],
+  [role='menuitem'],
+  summary,
+  select,
+  label[for],
+  input[type='checkbox'],
+  input[type='radio'],
+  input[type='range'],
+  input[type='file'] {
+    cursor: pointer;
+  }
+  button:disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+  input:not([type]),
+  input[type='text'],
+  input[type='email'],
+  input[type='search'],
+  input[type='url'],
+  input[type='tel'],
+  input[type='password'],
+  textarea {
+    cursor: text;
+  }
+  /* utilities still win where a component sets its own transition; this is the default for the rest */
+  a,
+  button,
+  [role='button'],
+  [role='tab'] {
+    transition-property: color, background-color, border-color, text-decoration-color, opacity, transform, box-shadow, fill, stroke;
+    transition-duration: 0.5s;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@media (hover: hover) {
+  /* the main call-to-action buttons rise and glow a little */
+  a[class~='bg-amber-400']:hover,
+  button[class~='bg-amber-400']:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 30px -14px rgb(217 130 85 / 0.7);
+  }
+  /* outlined buttons lift a touch and their border warms up */
+  a[class~='border'][class~='h-11']:hover,
+  a[class~='border'][class~='h-[3.25rem]']:hover,
+  a[class~='border'][class~='h-14']:hover {
+    transform: translateY(-2px);
+  }
+  /* pressing feels pressed */
+  a[class~='bg-amber-400']:active,
+  button:not(:disabled):active {
+    transform: scale(0.975);
+    transition-duration: 0.12s;
+  }
+  /* the top navigation links draw an underline on hover */
+  nav[aria-label='Main'] a {
+    overflow: visible;
+  }
+  nav[aria-label='Main'] a:not([aria-current])::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 1px;
+    background: var(--color-amber-400);
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  nav[aria-label='Main'] a:not([aria-current]):hover::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+  /* the logo's dot hops, and the theme and menu icons turn */
+  a[aria-label^='Harshil Raval'] > span {
+    display: inline-block;
+    transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  a[aria-label^='Harshil Raval']:hover > span {
+    transform: translateY(-4px);
+  }
+  button[aria-label*='mode'] svg,
+  button[aria-label='Open command palette'] svg {
+    transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  button[aria-label*='mode']:hover svg {
+    transform: rotate(60deg);
+  }
+  button[aria-label='Open command palette']:hover svg {
+    transform: scale(1.18) rotate(-8deg);
+  }
+  /* arrows and icons inside links slide on hover unless the component already animates them */
+  a:hover > svg:not([class*='group-hover']):not([class*='rotate']),
+  button:hover > svg:not([class*='group-hover']):not([class*='rotate']) {
+    transform: translateX(3px);
+  }
+}
+
+/* the full-screen menu: its links rise in once, and stay free to react to the pointer afterwards */
+@keyframes menu-rise {
+  from {
+    opacity: 0;
+    transform: translateY(36px);
+  }
+}
+.menu-rise {
+  animation: menu-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  a,
+  button,
+  [role='button'],
+  [role='tab'] {
+    transition-duration: 0.01s !important;
+  }
+  .menu-rise {
+    animation: none;
+  }
+}
+
+/* Every Tailwind transition without its own duration now takes a little longer and eases out softly. */
+@theme {
+  --default-transition-duration: 450ms;
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }

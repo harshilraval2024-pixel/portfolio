@@ -119,13 +119,13 @@ export function Projects() {
                 className="group grid w-full grid-cols-[auto_1fr_auto] items-center gap-x-5 py-7 text-left lg:grid-cols-12"
               >
                 <span className={`font-mono-strict text-xs lg:col-span-1 ${accentText}`}>0{index + 1}</span>
-                <span className="font-display text-[clamp(1.4rem,3vw,2.5rem)] font-semibold uppercase leading-tight tracking-[-0.03em] transition-[transform,color] duration-300 group-hover:translate-x-3 group-hover:text-amber-600 lg:col-span-6 dark:group-hover:text-amber-400">
+                <span className="font-display text-[clamp(1.4rem,3vw,2.5rem)] font-semibold uppercase leading-tight tracking-[-0.03em] transition-[translate,color] duration-[900ms] ease-[cubic-bezier(.22,1,.36,1)] group-hover:translate-x-3 group-hover:text-amber-600 lg:col-span-6 dark:group-hover:text-amber-400">
                   {project.title}
                 </span>
                 <span className={`hidden text-[15px] lg:col-span-4 lg:block ${muted}`}>{project.subtitle}</span>
                 <Plus
                   aria-hidden
-                  className={`h-5 w-5 justify-self-end transition-transform duration-300 ${expanded ? `rotate-45 ${accentText}` : ''}`}
+                  className={`h-5 w-5 justify-self-end transition-transform duration-500 ${expanded ? `rotate-45 ${accentText}` : ''}`}
                 />
               </button>
               <AnimatePresence initial={false}>
@@ -135,7 +135,7 @@ export function Projects() {
                     initial={{ height: 0, opacity: 0 }}
                     animate={{ height: 'auto', opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                    transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
                     className="overflow-hidden"
                   >
                     <div className="grid gap-8 pb-10 lg:grid-cols-12">
