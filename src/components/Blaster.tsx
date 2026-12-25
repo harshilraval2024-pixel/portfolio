@@ -487,7 +487,7 @@ export function Blaster() {
     const up = (e: PointerEvent) => {
       const sprayed = !!spraying
       release()
-      if (tap && tap.id === e.pointerId && !tap.moved && !sprayed) pull()
+      if (e.type === 'pointerup' && tap && tap.id === e.pointerId && !tap.moved && !sprayed) pull()
       tap = null
     }
     const swallow = (e: MouseEvent) => {
@@ -549,7 +549,7 @@ export function Blaster() {
   }
 
   const boxBtn =
-    'inline-flex h-11 items-center gap-2.5 px-4 font-mono-strict text-[11px] uppercase tracking-[0.14em] transition-colors hover:bg-amber-400 hover:text-zinc-950 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-amber-400'
+    'inline-flex h-11 items-center gap-2.5 px-4 font-mono-strict text-[11px] uppercase tracking-[0.14em] transition-colors hover:bg-amber-400 hover:text-zinc-950 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-amber-400 max-sm:h-9 max-sm:gap-2 max-sm:px-3 max-sm:text-[10px] max-sm:tracking-[0.1em]'
   return (
     <>
       <WarZone active={zone} dark={theme === 'dark'} loud={loud} backdrop={false} />
@@ -566,7 +566,7 @@ export function Blaster() {
       <div
         data-blaster-ui
         className={`fixed bottom-4 left-4 z-[66] flex flex-col border border-amber-400 bg-zinc-50 text-zinc-900 md:bottom-[5.25rem] motion-reduce:hidden dark:bg-zinc-950 dark:text-zinc-100 ${
-          armed ? 'w-[min(17rem,calc(100vw-2rem))]' : ''
+          armed ? 'w-[min(17rem,calc(100vw-2rem))] max-sm:w-[12.5rem]' : ''
         }`}
       >
         <AnimatePresence initial={false}>
@@ -621,7 +621,7 @@ export function Blaster() {
             <span className="leading-none">{zone ? 'Exit war zone' : armed ? 'Holster' : 'Blaster'}</span>
           </button>
           {down > 0 && !zone && (
-            <button type="button" onClick={revive} aria-label={`Revive ${down} fallen`} className={`${boxBtn} min-w-[3.75rem] justify-center gap-2 border-l border-amber-400/40 px-3`}>
+            <button type="button" onClick={revive} aria-label={`Revive ${down} fallen`} className={`${boxBtn} min-w-[3.75rem] justify-center gap-2 border-l border-amber-400/40 px-3 max-sm:min-w-[3rem] max-sm:px-2`}>
               <RotateCcw className="h-4 w-4 shrink-0" aria-hidden />
               <span className="min-w-[1ch] text-center tabular-nums leading-none">{down}</span>
             </button>
@@ -633,7 +633,7 @@ export function Blaster() {
               aria-expanded={open}
               aria-controls="blaster-settings"
               onClick={() => setOpen((v) => !v)}
-              className={`${boxBtn} w-14 shrink-0 justify-center gap-1.5 border-l border-amber-400/40 px-0`}
+              className={`${boxBtn} w-14 shrink-0 justify-center gap-1.5 border-l border-amber-400/40 px-0 max-sm:w-11 max-sm:px-0`}
             >
               <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden />
               <ChevronUp className={`h-3.5 w-3.5 shrink-0 transition-transform duration-300 ${open ? 'rotate-180' : ''}`} aria-hidden />

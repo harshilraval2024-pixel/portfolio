@@ -104,40 +104,40 @@ function Feature({ w, index }: { w: Work; index: number }) {
   const flip = index % 2 === 1
 
   return (
-    <article className={`border-t py-14 lg:py-20 ${rule}`}>
-      <div className="grid items-center gap-12 lg:grid-cols-12">
-        <Reveal className={`lg:col-span-7 ${flip ? '' : 'lg:order-2'}`}>
+    <article className={`border-t py-8 lg:py-10 ${rule}`}>
+      <div className="mx-auto grid max-w-[1040px] items-center gap-7 lg:grid-cols-12 lg:gap-10">
+        <Reveal className={`lg:col-span-6 ${flip ? '' : 'lg:order-2'}`}>
           <div className="mr-6">
             <Frame w={w} />
           </div>
         </Reveal>
 
-        <Reveal className="lg:col-span-5">
-          <span aria-hidden className={`block font-display text-[clamp(4rem,9vw,8rem)] font-bold leading-none ${outline}`}>
+        <Reveal className="lg:col-span-6">
+          <span aria-hidden className={`block font-display text-[clamp(2.25rem,4vw,3.25rem)] font-bold leading-none ${outline}`}>
             0{index + 1}
           </span>
-          <h3 className="mt-4 text-[clamp(2.25rem,4vw,3.75rem)] font-bold uppercase leading-[0.95] tracking-[-0.04em]">
+          <h3 className="mt-2 text-[clamp(1.5rem,2.6vw,2.25rem)] font-bold uppercase leading-[0.95] tracking-[-0.04em]">
             {w.name}
           </h3>
-          <p className={`mt-4 ${label}`}>{w.category}</p>
-          <p className="mt-4 text-xl">{w.tagline}</p>
+          <p className={`mt-2 ${label}`}>{w.category}</p>
+          <p className="mt-2 text-base">{w.tagline}</p>
 
-          <ul className="mt-7">
+          <ul className="mt-4">
             {w.features.map((f) => (
-              <li key={f} className={`flex gap-4 border-t py-3 text-[15px] ${rule} ${muted}`}>
+              <li key={f} className={`flex gap-3 border-t py-2 text-sm ${rule} ${muted}`}>
                 <span className={accentText}>→</span>
                 {f}
               </li>
             ))}
           </ul>
-          <p className={`border-t pt-4 font-mono-strict text-xs ${rule} ${muted}`}>{w.stack.join('  /  ')}</p>
+          <p className={`border-t pt-3 font-mono-strict text-[11px] ${rule} ${muted}`}>{w.stack.join('  /  ')}</p>
 
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="mt-4 flex flex-wrap gap-2.5">
             <a
               href={w.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="group inline-flex h-[3.25rem] items-center gap-4 bg-amber-400 px-6 text-[15px] font-semibold text-zinc-950 transition-colors hover:bg-amber-300"
+              className="group inline-flex h-11 items-center gap-3 bg-amber-400 px-4 text-sm font-semibold text-zinc-950 transition-colors hover:bg-amber-300"
             >
               Visit live site
               <ArrowUpRight className="h-4 w-4 transition-transform group-hover:rotate-45" aria-hidden />
@@ -147,7 +147,7 @@ function Feature({ w, index }: { w: Work; index: number }) {
               onClick={() => setOpen((v) => !v)}
               aria-expanded={open}
               aria-controls={`study-${w.id}`}
-              className={`inline-flex h-[3.25rem] items-center gap-4 border px-6 text-[15px] font-medium transition-colors hover:border-amber-500 ${rule}`}
+              className={`inline-flex h-11 items-center gap-3 border px-4 text-sm font-medium transition-colors hover:border-amber-500 ${rule}`}
             >
               {open ? 'Close case study' : 'Read case study'}
               {open ? <Minus className="h-4 w-4" aria-hidden /> : <Plus className="h-4 w-4" aria-hidden />}

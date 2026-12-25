@@ -185,7 +185,6 @@ body {
   display: inline-block;
   /* headline letters can be dragged and thrown */
   cursor: grab;
-  touch-action: none;
   user-select: none;
   transition: translate 0.5s ease, rotate 0.5s ease, color 0.5s ease;
 }
@@ -392,4 +391,17 @@ html.war-zone-on #war-arena {
 @theme {
   --default-transition-duration: 450ms;
   --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Dragging, tapping and shooting must not paint a text selection over the page. Fields you type in still select. */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input,
+textarea,
+[contenteditable='true'] {
+  -webkit-user-select: text;
+  user-select: text;
 }

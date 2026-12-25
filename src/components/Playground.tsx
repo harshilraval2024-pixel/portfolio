@@ -313,7 +313,7 @@ export function Playground() {
         for (let n: Element | null = e.target; n && !el; n = n.parentElement) {
           if (bodies.has(n as HTMLElement)) el = n as HTMLElement
         }
-      } else {
+      } else if (e.pointerType !== 'touch') {
         el = e.target.closest<HTMLElement>('h1 .k-ch')
       }
       if (!el) return
@@ -354,7 +354,8 @@ export function Playground() {
       const b = held.body
       const cap = (v: number) => Math.max(-2600, Math.min(2600, v))
       // a pointer that paused before letting go is not a throw
-      const still = e.timeStamp - held.t > 90
+      // or one the browser cut short because the finger was scrolling
+      const still = e.type === 'pointercancel' || e.timeStamp - held.t > 90
       b.vx = still ? 0 : cap(b.vx)
       b.vy = still ? 0 : cap(b.vy)
       b.va = b.vx * 0.2 * spin(b)
@@ -432,7 +433,7 @@ export function Playground() {
     <div
       data-blaster-ui
       className={`fixed bottom-4 right-4 z-50 flex flex-col border border-amber-400 bg-zinc-50 text-zinc-900 md:bottom-[5.25rem] motion-reduce:hidden dark:bg-zinc-950 dark:text-zinc-100 ${
-        floating ? 'w-[min(15rem,calc(100vw-2rem))]' : ''
+        floating ? (tuning ? 'w-[min(15rem,calc(100vw-2rem))] max-sm:z-[67]' : 'sm:w-[min(15rem,calc(100vw-2rem))]') : ''
       }`}
     >
       <AnimatePresence initial={false}>
@@ -482,10 +483,10 @@ export function Playground() {
           type="button"
           onClick={() => (loose ? engine.current?.restore() : engine.current?.float())}
           aria-pressed={loose}
-          className="inline-flex h-11 flex-1 items-center gap-2.5 px-4 font-mono-strict text-[11px] uppercase tracking-[0.14em] transition-colors hover:bg-amber-400 hover:text-zinc-950 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-amber-400"
+          className="inline-flex h-11 flex-1 items-center gap-2.5 px-4 font-mono-strict text-[11px] uppercase tracking-[0.14em] max-sm:h-9 max-sm:gap-2 max-sm:px-3 max-sm:text-[10px] max-sm:tracking-[0.1em] transition-colors hover:bg-amber-400 hover:text-zinc-950 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-amber-400"
         >
           <Icon className="h-4 w-4" aria-hidden />
-          {loose ? 'Put it back' : 'Float'}
+          <span className={loose ? 'max-sm:sr-only' : ''}>{loose ? 'Put it back' : 'Float'}</span>
         </button>
         {floating && (
           <button
@@ -494,7 +495,7 @@ export function Playground() {
             aria-expanded={tuning}
             aria-controls="float-controls"
             onClick={() => setTuning((v) => !v)}
-            className="inline-flex h-11 w-11 items-center justify-center border-l border-amber-400 transition-colors hover:bg-amber-400 hover:text-zinc-950 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-amber-400"
+            className="inline-flex h-11 w-11 items-center justify-center max-sm:h-9 border-l border-amber-400 transition-colors hover:bg-amber-400 hover:text-zinc-950 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-amber-400"
           >
             <SlidersHorizontal className="h-4 w-4" aria-hidden />
             <ChevronUp className={`ml-0.5 h-3 w-3 transition-transform duration-300 ${tuning ? 'rotate-180' : ''}`} aria-hidden />
